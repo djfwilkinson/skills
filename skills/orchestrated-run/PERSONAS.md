@@ -59,18 +59,22 @@ the same table, and governs when they are used.
 
 ## Levels
 
-| Level | Use for | Target | Ceiling |
-| --- | --- | --- | --- |
-| `junior` | fully specified, mechanical, or list-only work | 45% | $0.40 |
-| `standard` | the default for every persona | 60% | $0.80 |
-| `senior` | work this file sends to `senior`, and escalations | 75% | $1.50 |
-| `principal` | only the situations under Principal | 88% | $4.00 |
+| Level | Use for |
+| --- | --- |
+| `junior` | fully specified, mechanical, or list-only work |
+| `standard` | the default for every persona |
+| `senior` | work this file sends to `senior`, and escalations |
+| `principal` | only the situations under Principal |
 
-The target is the lowest score, as a percentage of the frontier for the
-persona's work type, that meets the level. The ceiling is the most a model may
-cost per task. The ceilings keep the most capable and costly models for
-`principal`, while a capable model that is cheap at a low effort can still
-serve lower levels. The model database may override both values.
+Each slot, a work type at a level, has an anchor: a model and effort the user
+chose as good enough for that work at that level. The slot's target is the
+anchor's score for its work type, and its ceiling is a multiple of the
+anchor's cost per task, 1.5 and at least $0.10 more unless the model database
+gives others. The
+ceilings keep the most capable and costly models for `principal`, while a
+capable model that is cheap at a low effort can still serve lower levels. The
+model database gives the default anchors; the machine model choices may replace
+any of them.
 
 ## Choosing a persona
 
@@ -190,9 +194,10 @@ it.
 The database holds raw benchmark results, not scores: each row is one model at
 one effort level, whether or not the client offers it now, with its provider,
 results, list cost per task, and tokens per task. It also holds the frontier
-those results are scored against, the cost plan, any level overrides, and
-excluded rows. `scripts/model_setup.py` scores it: for each row, its score per
-work type as a percentage of the frontier, with a 90% interval, and its cost
+those results are scored against, the cost plan, the default anchors and
+ceiling multiple, and excluded rows. `scripts/model_setup.py` scores it: for
+each row, its score per work type as a percentage of the best row the client
+offers for that work type, with a 90% interval, and its cost
 per task in US dollars under the cost plan. A work type with no evidence has no
 score; never choose that row for that work type. Excluded rows are never used.
 
@@ -201,12 +206,14 @@ Models are chosen per slot: one work type at one level, such as
 level. A persona with a `Models` rule has its own slots, such as
 `ux-reviewer/standard`.
 
-The machine model choices file, `~/.agent-runs/model-choices.md`, holds pins and
-a target. A pin is a model and effort the user chose for one slot. The target
-is the best setup if the client's efforts could be changed, for reference;
-runs never choose from it. Change the file only when the user asks or chooses
-it in the models question or a model ask, with `scripts/model_setup.py --pin
-<slot>=<model>@<effort>`, `--unpin <slot>`, or `--write target`.
+The machine model choices file, `~/.agent-runs/model-choices.md`, holds pins,
+anchors, and a target. A pin is a model and effort the user chose for one
+slot. An anchor there replaces the model database's anchor for its slot. The
+target is the best setup if the client's efforts could be changed, for
+reference; runs never choose from it. Change the file only when the user asks
+or chooses it in the models question or a model ask, with
+`scripts/model_setup.py --pin <slot>=<model>@<effort>`, `--unpin <slot>`,
+`--anchor <slot>=<model>@<effort>`, or `--write target`.
 
 To rate or re-rate models, to find which models and efforts the client should
 offer, or to report which personas and models past runs used, follow
@@ -243,7 +250,7 @@ model and effort it started with.
 2. Otherwise run `scripts/model_setup.py --client <name>...` with every model
    name the client offers, as it lists them. Its Available now table gives the
    slot's pin when the client offers it; otherwise the cheapest row at or under
-   the level's ceiling whose score meets the level's target; otherwise the
+   the slot's ceiling whose score meets the slot's target; otherwise the
    highest-scoring row under the ceiling, marked below target; otherwise, when
    no offered row is under the ceiling, the cheapest row, marked over ceiling.
    A row up to two points below the target counts as meeting it, marked near
@@ -295,9 +302,11 @@ roster does not ask again.
 
 The question:
 
-- shows every slot with the personas that use it, its target and ceiling, the
-  model and effort Choosing a model gives it now, and that model's cost, saying
-  why when it is not the script's choice;
+- shows every slot with the personas that use it, its anchor, target, and
+  ceiling, the model and effort Choosing a model gives it now, and that model's
+  cost, saying why when it is not the script's choice;
+- names the anchor review's findings, when it has any, as reasons the user may
+  want to move an anchor;
 - names the machine database path and version, the machine model choices path
   and its pins when it exists, any pin the client does not offer, every slot
   whose model is below target, near target, or over ceiling, and the client's
@@ -326,8 +335,8 @@ run. It covers every slot after `No` to the models question, or one slot when
 nothing it can use is available. Its ask, under Writing the ask in
 `HUMAN-ASKS.md`:
 
-- shows each slot it covers with the personas that use it, its target and
-  ceiling, and its current model, if any;
+- shows each slot it covers with the personas that use it, its anchor, target,
+  and ceiling, and its current model, if any;
 - shows the scored rows the client offers now, with their scores and cost,
   from `scripts/model_setup.py --ratings`;
 - accepts a model and effort per slot, per persona, or for all, exclusions,

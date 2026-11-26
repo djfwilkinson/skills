@@ -22,7 +22,7 @@ spent.
 import collections, json, re, sys
 from pathlib import Path
 
-from model_setup import AGENT_RUNS, assign, client_names, read_choices, setup
+from model_setup import AGENT_RUNS, assign, read_choices, setup
 
 # Persona names from before levels, as the persona and level they became.
 LEGACY = {"scout": ("researcher", "junior"), "investigator": ("researcher", "standard"),
@@ -133,16 +133,14 @@ def main(args):
             sys.exit(__doc__)
         else:
             paths.append(flag)
-    db_path, _, rows, _, seats = setup(db_path)
+    choices = choices or AGENT_RUNS / "model-choices.md"
+    db_path, _, rows, seats, ctx = setup(db_path, choices=choices, available=available, client=client)
     usd = {(r["model"], r["effort"]): r["usd"] for r in rows}
     slot_of = {(p, s["level"]): s["name"] for s in seats for p in s["personas"]}
     current = None
     if client or available:
-        for model, efforts in client_names(client, rows)[0].items():
-            available.setdefault(model, []).extend(efforts)
-        offer = [r for r in rows if r["effort"] in available.get(r["model"], [])]
-        pins = read_choices(choices or AGENT_RUNS / "model-choices.md")
-        current = {s["name"]: (pick["model"], pick["effort"]) for s, pick, _ in assign(offer, seats, pins) if pick}
+        pins = read_choices(choices)
+        current = {s["name"]: (pick["model"], pick["effort"]) for s, pick, _ in assign(ctx["offer"], seats, pins) if pick}
 
     runs = run_dirs(paths)
     per_persona, per_model, cost_model, unrecorded = (collections.Counter() for _ in range(4))

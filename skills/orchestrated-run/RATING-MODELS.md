@@ -8,13 +8,15 @@ read it, and it is not a skill.
 The model database stores raw results and the frontier, not ratings.
 `scripts/model_setup.py` rates every row against the stored frontier each time
 it runs, so refreshing the frontier moves older models down as it moves up.
+Each slot's target follows its anchor model, so that does not move the bar.
 
 ## Sources
 
 Artificial Analysis is the primary source: one lab runs every model, at every
 effort level, on the same harnesses. `scripts/model_stats.py` reads its public
-leaderboard data once a day into `~/.agent-runs/model-stats/` and writes the
-model database.
+leaderboard, for the frontier, and each model's page, for the rows, once a day
+into `~/.agent-runs/model-stats/` and writes the model database. A model's page
+keeps a deprecated model's rows after the leaderboard drops them.
 
 Use another source only when all of these hold:
 
@@ -37,7 +39,9 @@ looks, so `visual` uses the Frontend board of WebDev Arena,
 between two models' builds of the same web app, independent of the vendors.
 The script reads it once a day and matches a row by model and effort, such as
 `claude-sonnet-5.5-high`. Report entries that ran in a vendor's harness, such
-as `(codex-harness)`, since the harness affects the result.
+as `(codex-harness)`, since the harness affects the result. When the board
+cannot be read, such as behind a Cloudflare challenge, the script uses the
+latest cached board and says so; report its date.
 
 ## Workflow
 
@@ -61,7 +65,7 @@ user says so.
    evidence.
 5. Report to the user, before keeping anything: every row's score and 90%
    interval per work type, and its cost per task; every score that moved
-   across a level's target and why;
+   across a slot's target and why;
    every interpolated, partial, or unrated cell; every conflict between core
    and supporting evaluations; and the setup analysis below.
 6. On the user's agreement, keep the database and raise its `version` when it
@@ -75,8 +79,8 @@ as `coding/senior`, shared by the personas that may run at it.
 `scripts/model_setup.py` rates the database, builds the slots from the persona
 table in `PERSONAS.md`, and reports:
 
-- the best setup: every combination of one effort per model searched for the
-  least shortfall below target, then the lowest mean cost per task, with each
+- the best setup: every combination of one effort per model, of the client's
+  models when they are given, searched for the least shortfall below target, then the lowest mean cost per task, with each
   slot assigned as Choosing a model does;
 - with `--client <name>...`, the client's model names as it lists them, such
   as `claude-haiku-5-5-thinking-high` or `grok-4.7-high`, the assignment those
@@ -94,11 +98,13 @@ Options:
   persona and level worked in past runs.
 - `--write target` saves the best setup as the target in the machine model
   choices, `~/.agent-runs/model-choices.md`, keeping its pins. `--pin
-  <slot>=<model>@<effort>` and `--unpin <slot>` change a pin. Run them only when
-  the user asks.
+  <slot>=<model>@<effort>` and `--unpin <slot>` change a pin, and `--anchor
+  <slot>=<model>@<effort>` an anchor, under Levels and anchors below. Run them
+  only when the user asks.
 
-Report each suggested swap, its saving, and which slots it moves. Flag a swap
-that rests on a score within 3 points of a level's target, which the script
+Report each suggested swap, its saving, and which slots it moves, and the
+anchor review's findings. Flag a swap
+that rests on a score within 3 points of a slot's target, which the script
 lists, on an interpolated row, or on an estimated cost. The analysis ignores
 provider diversity, vision, and long context, which Choosing a model weighs per
 ticket; its table shows the cheapest other-provider row for each slot so the
@@ -145,14 +151,15 @@ Each work type averages these core evaluations, equally weighted:
 
 | Work type | Core evaluations | Supporting evaluations |
 | --- | --- | --- |
-| `coding` | Terminal-Bench 4.0, SciCode | Terminal-Bench 2.1 |
-| `research` | AA-LCR, AA-Omniscience accuracy, Humanity's Last Exam | |
-| `tooling` | Terminal-Bench 4.0, GDPval-AA | τ²-Bench, τ³-Banking, IFBench, Terminal-Bench 2.1 |
-| `review` | Humanity's Last Exam, CritPt, AA-Omniscience accuracy | |
+| `coding` | Terminal-Bench 4.1, FrontierCode-AA 2.0 | Terminal-Bench-Science |
+| `research` | AA-Omniscience accuracy, HLE-Diamond, GDP.pdf | |
+| `tooling` | Terminal-Bench 4.1, AA-Briefcase, AutomationBench-AA | |
+| `review` | HLE-Diamond, CritPt v2 (Hard Subset), AA-Omniscience accuracy | |
 | `visual` | WebDev Arena Frontend | MMMU-Pro |
 
-Core evaluations are the ones Artificial Analysis runs on almost every current
-model, or, for `visual`, the only source that measures the work. Supporting
+Core evaluations are in the Artificial Analysis Intelligence Index, v5.0.2
+from November 2026, which Artificial Analysis runs on every current model, or,
+for `visual`, the only source that measures the work. Supporting
 evaluations are reported beside the score but do not set it. They cover too few
 models to compare everything on, or, for MMMU-Pro, are so near saturation that
 frontier models score within a few points of each other; MMMU-Pro shows that a
@@ -162,35 +169,45 @@ A score is a percentage of the frontier. Each evaluation is divided by the best
 current row's result on it, the work type averages those, and the result is
 divided again by the best current row's average, so the frontier for each work
 type is exactly 100%. Every evaluation is on a scale with a true zero:
-GDPval-AA is used as Artificial Analysis scales it in the Intelligence Index,
-Elo above 500, and AA-Omniscience uses accuracy, not its index, which can be
-negative. A WebDev Arena rating is used as its expected win rate against the
-board's median model, from its Elo; the frontier is the top model's win rate.
+AA-Omniscience uses accuracy, not its index, which can be negative, and an Elo
+rating is used as its expected win rate against the board's median model; the
+frontier is the top model's win rate. AA-Briefcase is an Elo rating whose board
+is the current Artificial Analysis rows; WebDev Arena's is its own.
 `visual` has no single best row across sources, so its frontier is that top
 model.
 
 The uncertainty of each evaluation is the binomial standard error over its
 task count, from the Artificial Analysis methodology page, scaled the same
-way. A WebDev Arena rating's uncertainty comes from its published 95%
-interval. A work type's 90% interval is its score ± 1.645 combined standard errors.
-Compare the score, not the interval's lower end, with a level's target, and
+way. An Elo rating's uncertainty comes from its published 95% interval. A work type's 90% interval is its score ± 1.645 combined standard errors.
+Compare the score, not the interval's lower end, with a slot's target, and
 report the interval so the user can see which targets the evidence cannot
 separate.
 
-Each level has a target score and a cost ceiling per task, set in
-`scripts/model_setup.py` and overridable under `levels` in the model database:
+Reports show each score as a percentage of the best row the client offers for
+that work type, so 100% is the best the user can run now. With no client
+given, they show it against the frontier.
 
-| Level | Target, percentage of the frontier | Ceiling, cost per task |
-| --- | --- | --- |
-| `principal` | 88% | $4.00 |
-| `senior` | 75% | $1.50 |
-| `standard` | 60% | $0.80 |
-| `junior` | 45% | $0.40 |
+## Levels and anchors
 
-`principal` starts about the frontier's own 90% interval below it, so a row
-that meets it cannot be told apart from the frontier. The lower targets are
-wide enough apart that neighbouring levels are separable and cheaper models can
-meet them.
+Each slot has an anchor: a model and effort the user judged good enough for
+that work at that level. The slot's target is the anchor's score for the
+slot's work type, and its ceiling is the anchor's cost per task times the
+ceiling multiple, 1.5 unless the database sets `levels.ceilingMultiple`, and
+at least the headroom above that cost, $0.10 unless the database sets
+`levels.ceilingHeadroom`. The headroom stops a cheap anchor's ceiling
+from marking a row over it for a fraction of a cent. The default anchors are under `levels.anchors` in the model database, keyed by
+slot, such as `"coding/senior": "claude-sonnet-5-5@high"`. The `## Anchors`
+table in the machine model choices replaces any of them, and a persona slot
+without its own anchor uses its work type's anchor at the same level.
+
+Anchors keep the bar where the user set it when benchmarks or prices change.
+A harder index lowers every score, and a price rise raises every cost, but the
+anchor moves with them, so the target and ceiling still mean "as good as this
+model, for not much more than it costs". A new model above the old frontier
+does not raise the bar; it only shows up as a cheaper or better way to meet it.
+The anchor must be rated in the database; the script stops and names any slot
+whose anchor is not. It warns when a higher level's anchor scores below a lower
+level's for the same work type.
 
 The ceiling, not the target, keeps the most capable and costly rows for
 `principal`: such models are often cheaper at a medium or high effort than a
@@ -198,9 +215,26 @@ weaker model at its highest, so a target alone would hand them every level they
 can meet. A slot takes the cheapest offered row under its ceiling that meets the
 target; otherwise the highest-scoring row under the ceiling, marked below
 target; otherwise, when no row is under the ceiling, the cheapest row, marked
-over ceiling. Ceilings are in the same unit as cost per task, so check them when
-a refresh moves costs as a whole, such as when Artificial Analysis changes its
-index.
+over ceiling.
+
+### Moving an anchor
+
+Move an anchor only when the user chooses to, with `scripts/model_setup.py
+--anchor <slot>=<model>@<effort>`, which records it under `## Anchors` with the
+date. To change a default for every machine, edit `levels.anchors` in the
+default database and raise its `version`. The setup analysis ends with an
+anchor review naming reasons to move one:
+
+- Artificial Analysis has deprecated the anchor, so its results stop updating;
+- the anchor's score for its work type is bridged, not measured;
+- the client does not offer the anchor;
+- an offered row scores above the target by more than its own interval, for no
+  more than the anchor's cost.
+
+A deprecated or bridged anchor still sets a valid bar while its row stays in
+the database. Move it when the user wants the bar to follow a newer model of
+about the same standing, picking a row whose score for the work type is close
+to the old anchor's, unless the user wants to raise or lower the bar.
 
 A row up to two points below a target counts as meeting it, marked near
 target, when it costs at most two-thirds of the cheapest offered row that meets
@@ -249,6 +283,18 @@ Adjust cost for the plan the user's client bills under, in the database's
   supporting results only when they exist, and report it as resting on
   supporting evidence; `visual` is never rated from MMMU-Pro alone.
   Otherwise the cell is `-`, and the model is not chosen for that work type.
+- When Artificial Analysis replaces its index evaluations, a deprecated row it
+  will not rerun is `bridged` for each work type missing a core evaluation: its
+  last rating on the retired evaluations times how much rows rated on both
+  changed. Use the same model's other efforts rated on both when there are
+  any; otherwise take the median change per model, then the median across
+  models, and add the spread across models to the interval. Bridge a missing
+  cost per task or tokens per task the same way. Bridged values are stored in
+  the row's `bridged` with where they came from, and `refresh` keeps them until
+  the source measures them. Computing a new bridge needs the previous database
+  and `model_setup.py` from git. Report every bridged cell and cost.
+- A row Artificial Analysis stops publishing, even on its model's page, cannot
+  be refreshed. Remove it, on the user's agreement, and report it.
 - When cost per task is missing, the script estimates it from per-token prices
   using the median ratio of cost per task to price across current rows, without
   the plan's token rate. Report it as estimated.

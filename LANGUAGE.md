@@ -422,11 +422,12 @@ The kind of work a persona does: `coding`, `research`, `tooling`, `review`, or `
 
 ### Level
 
-How capable a model runs a ticket: `junior`, `standard`, `senior`, or `principal`. Each level has a target score, as a percentage of the frontier for the persona's work type, and a ceiling, the most a model may cost per task. A ticket runs at `standard` unless `PERSONAS.md` gives it another level. A persona table lists the levels each persona may use.
+How capable a model runs a ticket: `junior`, `standard`, `senior`, or `principal`. Each slot at a level has an anchor that sets its target and ceiling. A ticket runs at `standard` unless `PERSONAS.md` gives it another level. A persona table lists the levels each persona may use.
 
 Related:
 - persona
 - slot
+- anchor
 - principal
 
 Avoid:
@@ -440,8 +441,22 @@ A work type at a level, such as `coding/senior`. Personas that share a work type
 
 Related:
 - level
+- anchor
 - roster
 - model choices
+
+### Anchor
+
+The model and effort that sets a slot's bar, chosen by the user as good enough for that work at that level. The slot's target is the anchor's score for its work type, and its ceiling is a multiple of the anchor's cost per task, so both follow the anchor when benchmarks or prices change. The model database gives default anchors; the model choices replace them per slot. The anchor review names anchors that are deprecated, bridged, or not offered, and offered models clearly better for no more cost, as reasons to move an anchor.
+
+Related:
+- slot
+- level
+- model choices
+
+Avoid:
+- targets as a fixed percentage of the frontier, which drift when new models or benchmarks arrive
+- moving an anchor without the user
 
 ### Principal
 
@@ -478,7 +493,7 @@ Avoid:
 
 ### Model database
 
-The JSON record of raw benchmark results for each model at each measured effort level, whether or not the client offers it now, with its provider, list cost and tokens per task, the frontier those results are scored against, the cost plan, and excluded models. `scripts/model_setup.py` scores each row from it: a score per work type, as a percentage of the frontier, and a dollar cost per task. Results are refreshed only when the user asks. The skill publishes the default model database; the machine model database at `~/.agent-runs/models.json` is copied from it when missing and is what runs use.
+The JSON record of raw benchmark results for each model at each measured effort level, whether or not the client offers it now, with its provider, list cost and tokens per task, the frontier those results are scored against, the cost plan, and excluded models. `scripts/model_setup.py` scores each row from it: a score per work type, shown as a percentage of the best row the client offers, and a dollar cost per task. Results are refreshed only when the user asks. The skill publishes the default model database; the machine model database at `~/.agent-runs/models.json` is copied from it when missing and is what runs use.
 
 Related:
 - level
@@ -493,7 +508,7 @@ Avoid:
 
 ### Model choices
 
-The machine-level file `~/.agent-runs/model-choices.md` with pins and a target. A pin is a model and effort the user chose for one slot; a run uses it when the client offers it and otherwise chooses that slot from the model database. The target is the best setup if the client's efforts could be changed, for reference only. Changed only when the user asks; `Models` working hints override it for one run.
+The machine-level file `~/.agent-runs/model-choices.md` with pins, anchors, and a target. A pin is a model and effort the user chose for one slot; a run uses it when the client offers it and otherwise chooses that slot from the model database. An anchor here replaces the model database's anchor for its slot. The target is the best setup if the client's efforts could be changed, for reference only. Changed only when the user asks; `Models` working hints override it for one run.
 
 Related:
 - model database

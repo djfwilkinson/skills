@@ -5,17 +5,22 @@ model_setup.py [--db PATH] [--choices PATH] [--ratings]
                [--client NAME... | --available MODEL=EFFORT[,EFFORT]...]
                [--multi MODEL]... [--weight SLOT=N]... [--top N]
                [--write target] [--pin SLOT=MODEL@EFFORT]... [--unpin SLOT]...
-               [--personas PATH]...
+               [--anchor SLOT=MODEL@EFFORT]... [--personas PATH]...
 
-Scores every database row per work type as a percentage of the database's
-frontier and prices it under the database's cost plan. Models are chosen per
-slot: a work type at a level, such as coding/senior, shared by every persona of
-that work type that may run at that level. A persona with a Models rule gets
-its own slots, named persona/level. The persona table in PERSONAS.md,
-and in every --personas file, gives each persona's Work, its Levels and an
-optional Models rule.
+Scores every database row per work type against the database's frontier and
+prices it under the database's cost plan. With client models, scores are shown
+as percentages of the best row the client offers for each work type; otherwise
+of the frontier. Models are chosen per slot: a work type at a level, such as
+coding/senior, shared by every persona of that work type that may run at that
+level. A persona with a Models rule gets its own slots, named persona/level.
+The persona table in PERSONAS.md, and in every --personas file, gives each
+persona's Work, its Levels and an optional Models rule.
 
-Each level has a target score and a cost ceiling per task. A slot takes the
+Each slot has an anchor, a model and effort that sets its bar: the target is
+the anchor's score for the slot's work type, and the ceiling is a multiple of
+the anchor's cost per task, and at least a set headroom above it. The model
+database's levels give the default anchors, the multiple and the headroom; the machine model choices' Anchors replace them per
+slot, and a persona slot uses its work type's anchor. A slot takes the
 cheapest offered row at or under its ceiling whose score for its work type
 reaches the target; otherwise the highest-scoring row under the ceiling,
 marked below target; otherwise, when no row is under the ceiling, the cheapest
@@ -24,7 +29,7 @@ meeting it when it costs at most two-thirds of the cheapest row that does; it
 is marked near target.
 
 The best setup offers each model at one effort, or at any set of efforts for a
-model named with --multi, and ranks setups by total shortfall below target,
+model named with --multi, using only the client's models when they are given, and ranks setups by total shortfall below target,
 then by mean cost per task, weighted by --weight, default 1.
 
 A Models rule is "only <model>[, <model>]", which considers just those models,
@@ -38,9 +43,12 @@ client's models give now, using each slot's pin when the client offers it,
 and the swaps that would reach the best setup.
 
 The machine model choices file, ~/.agent-runs/model-choices.md unless
---choices is given, holds pins the user chose and a target, the best setup.
---write target saves the best setup as the target, keeping pins. --pin and
---unpin change one slot's pin. --ratings prints every row's scores. The
+--choices is given, holds pins and anchors the user chose and a target, the
+best setup. --write target saves the best setup as the target, keeping pins and
+anchors. --pin and --unpin change one slot's pin, and --anchor one slot's
+anchor. The anchor review lists anchors that are deprecated, bridged, or not
+offered, and offered rows clearly better than an anchor for no more cost.
+--ratings prints every row's scores. The
 database defaults to ~/.agent-runs/models.json, or the skill's
 templates/models.json when that is missing.
 """
@@ -50,27 +58,30 @@ from pathlib import Path
 SKILL = Path(__file__).resolve().parent.parent
 AGENT_RUNS = Path.home() / ".agent-runs"
 # Evaluation key: tasks per run, from the Artificial Analysis methodology page.
-TASKS = {"terminalBench40": 66, "scicode": 288, "lcr": 100, "hle": 2158, "critpt": 70,
-         "omniscienceAccuracy": 6000, "gdpvalNormalized": 220, "mmmuPro": 1730}
-# Human-preference Elo boards: a result is its expected win rate against the
-# board's median model, so a score is that win rate over the top model's.
+TASKS = {"terminalBench41": 66, "frontierCode20": 132, "hleDiamond": 1000, "critptAgenticHard": 40,
+         "omniscienceAccuracy": 3000, "gdpPdfAllPass": 100, "automationBenchPartialScore": 657, "mmmuPro": 1730}
+# Elo results: a result is its expected win rate against the board's median
+# model, so a score is that win rate over the top model's. ARENA boards come
+# from outside Artificial Analysis; AA_ELO evaluations are Artificial Analysis's own.
 ARENA = {"webdevFrontend"}
-SUPPORT = {"tauBanking": 97, "terminalBench21": 89, "ifbench": 294, "tau2": 114}
+AA_ELO = {"briefcase"}
+ELO = ARENA | AA_ELO
+SUPPORT = {"terminalBenchScience": 70}
 WORK = {
-    "coding": ["terminalBench40", "scicode"],
-    "research": ["lcr", "omniscienceAccuracy", "hle"],
-    "tooling": ["terminalBench40", "gdpvalNormalized"],
-    "review": ["hle", "critpt", "omniscienceAccuracy"],
+    "coding": ["terminalBench41", "frontierCode20"],
+    "research": ["omniscienceAccuracy", "hleDiamond", "gdpPdfAllPass"],
+    "tooling": ["terminalBench41", "briefcase", "automationBenchPartialScore"],
+    "review": ["hleDiamond", "critptAgenticHard", "omniscienceAccuracy"],
     "visual": ["webdevFrontend"],
 }
-SUPPORTS = {"coding": ["terminalBench21"], "tooling": ["tauBanking", "tau2", "ifbench", "terminalBench21"],
-            "visual": ["mmmuPro"]}
+SUPPORTS = {"coding": ["terminalBenchScience"], "visual": ["mmmuPro"]}
 # MMMU-Pro is near saturation for frontier models, so it never rates visual work alone.
-SUPPORT_ONLY = {"coding", "tooling"}
-# Levels: the lowest score, as a share of the frontier, that meets one, and the
-# most a row may cost per task. The model database's "levels" overrides these.
-LEVELS = {"junior": dict(target=0.45, ceiling=0.40), "standard": dict(target=0.60, ceiling=0.80),
-          "senior": dict(target=0.75, ceiling=1.50), "principal": dict(target=0.88, ceiling=4.00)}
+SUPPORT_ONLY = {"coding"}
+LEVELS = ["junior", "standard", "senior", "principal"]
+# A slot's ceiling is this multiple of its anchor's cost per task, and at least
+# this many dollars above it, unless the model database's levels give
+# ceilingMultiple and ceilingHeadroom.
+CEILING, HEADROOM = 1.5, 0.10
 EFFORTS = ["non-reasoning", "low", "medium", "high", "xhigh", "max"]
 Z90 = 1.645
 MARGIN = 0.03
@@ -90,10 +101,10 @@ def elo_for(share, board):
 
 
 def part(results, key, frontier):
-    if key in ARENA:
+    if key in ELO:
         board = frontier["arena"][key]
         p, top = win(results[key], board["median"]), win(board["top"], board["median"])
-        return p / top, p * (1 - p) * math.log(10) / 400 * results[key + "Se"] / top
+        return p / top, p * (1 - p) * math.log(10) / 400 * results.get(key + "Se", 0) / top
     best = frontier["best"]
     p = min(max(results[key], 0.0), 1.0)
     return results[key] / best[key], math.sqrt(p * (1 - p) / {**TASKS, **SUPPORT}[key]) / best[key]
@@ -104,10 +115,15 @@ def combine(parts):
     return s, math.sqrt(sum(e * e for _, e in parts)) / len(parts)
 
 
-def score_work(results, frontier):
+def score_work(results, frontier, bridged=None):
     out = {}
     for work, keys in WORK.items():
         core = [part(results, k, frontier) for k in keys if results.get(k) is not None]
+        kept = (bridged or {}).get("work", {}).get(work)
+        if kept and len(core) < len(keys):
+            out[work] = dict(score=kept["score"], ci=kept["ci"], partial=False, supporting=False, scaled=False,
+                             bridged=True, support={})
+            continue
         extra = [k for k in SUPPORTS.get(work, []) if results.get(k) is not None and k in frontier["best"]]
         parts = core or ([part(results, k, frontier) for k in extra] if work in SUPPORT_ONLY else [])
         if not parts:
@@ -125,7 +141,9 @@ def plan_cost(row, plan):
     usd, notes = row.get("listCostPerTask"), []
     if usd is None:
         return None, ["no cost"]
-    if row.get("costEstimated"):
+    if (row.get("bridged") or {}).get("listCostPerTask") == usd:
+        notes.append("cost bridged")
+    elif row.get("costEstimated"):
         notes.append("cost estimated from prices")
     rate = plan.get("tokenRatePerMillion", 0)
     if rate and not any(row["model"].startswith(p) for p in plan.get("exempt", [])):
@@ -148,14 +166,16 @@ def load(path):
     for raw in db["rows"]:
         if (raw["model"], raw["effort"]) in excluded or (raw["model"], "*") in excluded:
             continue
-        work = score_work(raw["results"], frontier)
+        work = score_work(raw["results"], frontier, raw.get("bridged"))
         usd, notes = plan_cost(raw, plan)
+        if raw.get("bridged"):
+            notes.append("bridged from " + raw["bridged"]["from"])
         if raw.get("arena"):
             a = raw["arena"]
             source = f"WebDev Arena as {a['name']}, {a['votes']} votes"
             notes = [source + (f", scaled to this effort by coding score" if a.get("scaled") else "")] + notes
         rows.append(dict(model=raw["model"], effort=raw["effort"], provider=raw["provider"], basis=raw["basis"],
-                         work=work, usd=usd, notes=notes,
+                         work=work, usd=usd, notes=notes, deprecated=bool(raw.get("deprecated")),
                          score={w: v["score"] if v else None for w, v in work.items()}))
     return db, rows
 
@@ -206,17 +226,50 @@ def personas(extra=()):
     return unique
 
 
-def slots(people, levels):
+def slots(people):
     found = {}
     for p in people:
         for level in p["levels"]:
             name = f"{p['name'] if p['models'] else p['work']}/{level}"
-            slot = found.setdefault(name, dict(name=name, work=p["work"], level=level, models=p["models"],
-                                               target=levels[level]["target"], ceiling=levels[level]["ceiling"],
-                                               personas=[]))
+            slot = found.setdefault(name, dict(name=name, work=p["work"], level=level, models=p["models"], personas=[]))
             slot["personas"].append(p["name"])
-    order = list(levels)
-    return sorted(found.values(), key=lambda s: (list(WORK).index(s["work"]), order.index(s["level"]), s["name"]))
+    return sorted(found.values(), key=lambda s: (list(WORK).index(s["work"]), LEVELS.index(s["level"]), s["name"]))
+
+
+def anchor(seats, rows, anchors, multiple, headroom):
+    found = {(r["model"], r["effort"]): r for r in rows}
+    missing = []
+    for s in seats:
+        spec = anchors.get(s["name"]) or anchors.get(f"{s['work']}/{s['level']}")
+        row = found.get((spec["model"], spec["effort"])) if spec else None
+        if not row or row["score"][s["work"]] is None or not row["usd"]:
+            missing.append(s["name"] + (f" ({spec['model']} {spec['effort']} has no {s['work']} score or cost)" if spec else ""))
+            continue
+        s.update(anchor=row, target=row["score"][s["work"]],
+                 ceiling=max(multiple * row["usd"], row["usd"] + headroom))
+    if missing:
+        sys.exit("slots without a rated anchor: " + ", ".join(missing) + "; set one with --anchor SLOT=MODEL@EFFORT")
+
+
+def anchor_order(seats):
+    out = []
+    for w in WORK:
+        own = [s for s in seats if s["work"] == w and not s["models"]]
+        for a, b in zip(own, own[1:]):
+            if b["target"] < a["target"]:
+                out.append(f"{b['name']} anchor {label(b['anchor'])} scores {b['target']:.0%}, "
+                           f"below {a['name']} anchor {label(a['anchor'])} at {a['target']:.0%}")
+    return out
+
+
+def normalise(rows, offer):
+    scale = {w: max((r["score"][w] for r in offer if r["score"][w] is not None), default=None) or 1.0 for w in WORK}
+    for r in rows:
+        for w, f in scale.items():
+            if r["score"][w] is not None:
+                r["score"][w] /= f
+                r["work"][w] = dict(r["work"][w], score=r["work"][w]["score"] / f, ci=r["work"][w]["ci"] / f)
+    return scale
 
 
 def client_names(names, rows):
@@ -240,22 +293,22 @@ def client_names(names, rows):
     return available, skipped
 
 
-def read_choices(path):
-    if not path.exists():
+def read_choices(path, heading="Pins"):
+    if not path or not path.exists():
         return {}
     text = path.read_text()
-    if "## Pins" not in text:
+    if f"## {heading}" not in text:
         return {}
-    pins = {}
-    section = text.split("## Pins", 1)[1].split("\n## ", 1)[0]
+    found = {}
+    section = text.split(f"## {heading}", 1)[1].split("\n## ", 1)[0]
     for line in section.splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if line.startswith("|") and len(cells) >= 3 and cells[0] not in ("Slot", "Persona") and not set(line) <= set("|-: "):
-            pins[cells[0]] = dict(model=cells[1], effort=cells[2], reason=cells[3] if len(cells) > 3 else "")
-    return pins
+            found[cells[0]] = dict(model=cells[1], effort=cells[2], reason=cells[3] if len(cells) > 3 else "")
+    return found
 
 
-def write_choices(path, pins, target, db_path, db):
+def write_choices(path, pins, anchors, target, db_path, db):
     stamp = datetime.datetime.now().astimezone().isoformat(timespec="minutes")
     old = path.read_text() if path.exists() else ""
     kept = old.split("## Target", 1)[1] if "## Target" in old and target is None else None
@@ -265,6 +318,12 @@ def write_choices(path, pins, target, db_path, db):
              "the client offers it, and otherwise chooses that slot from the model database.", "",
              "| Slot | Model | Effort | Reason |", "| --- | --- | --- | --- |"]
     lines += [f"| {k} | {v['model']} | {v['effort']} | {v['reason']} |" for k, v in pins.items()]
+    lines += ["", "## Anchors", "",
+              "Models the user chose to set a slot's bar, replacing the model database's",
+              "anchor for that slot. A slot's target is its anchor's score and its ceiling a",
+              "multiple of its anchor's cost per task.", "",
+              "| Slot | Model | Effort | Reason |", "| --- | --- | --- | --- |"]
+    lines += [f"| {k} | {v['model']} | {v['effort']} | {v['reason']} |" for k, v in anchors.items()]
     lines += ["", "## Target"]
     if target is not None:
         rule, offer, seats, weights = target
@@ -272,9 +331,9 @@ def write_choices(path, pins, target, db_path, db):
                   "from it; the models question names swaps toward it.", "",
                   f"Database: {db_path}, version {db.get('version')}, rated {db.get('rated')}",
                   f"Rule: {rule}", f"Setup: {summary(offer, seats, weights)}", "",
-                  "| Slot | Target | Ceiling | Model | Effort | Score | Cost per task |",
-                  "| --- | --- | --- | --- | --- | --- | --- |"]
-        lines += [f"| {s['name']} | {s['target']:.0%} | ${s['ceiling']:.2f} | {pick['model']} | {pick['effort']} | "
+                  "| Slot | Anchor | Target | Ceiling | Model | Effort | Score | Cost per task |",
+                  "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+        lines += [f"| {s['name']} | {label(s['anchor'])} | {s['target']:.0%} | ${s['ceiling']:.2f} | {pick['model']} | {pick['effort']} | "
                   f"{pick['score'][s['work']]:.0%} | ${pick['usd']:.2f} |"
                   for s, pick, _ in assign(offer, seats) if pick]
         text = "\n".join(lines) + "\n"
@@ -415,10 +474,10 @@ def summary(offer, seats, weights, pins=None):
 
 def show(title, offer, seats, weights, pins=None):
     print(f"\n## {title}\n\n{summary(offer, seats, weights, pins)}\n")
-    print("| Slot | Personas | Target | Ceiling | Model | Effort | Score | Cost per task | Cheapest other provider |")
-    print("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    print("| Slot | Personas | Anchor | Target | Ceiling | Model | Effort | Score | Cost per task | Cheapest other provider |")
+    print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     for s, pick, other in assign(offer, seats, pins):
-        head = f"| {s['name']} | {', '.join(s['personas'])} | {s['target']:.0%} | ${s['ceiling']:.2f}"
+        head = f"| {s['name']} | {', '.join(s['personas'])} | {label(s['anchor'])} | {s['target']:.0%} | ${s['ceiling']:.2f}"
         if pick:
             v = pick["score"][s["work"]]
             mark = " (pinned)" if pick.get("pinned") else ""
@@ -430,7 +489,7 @@ def show(title, offer, seats, weights, pins=None):
         print(f"{head} | {chosen} | {alternative} |")
     shaky = [f"{label(pick)} for {s['name']} ({s['work']} {pick['score'][s['work']]:.0%}, target {s['target']:.0%})"
              for s, pick, _ in assign(offer, seats, pins)
-             if pick and not pick.get("pinned") and pick["score"][s["work"]] is not None
+             if pick and not pick.get("pinned") and label(pick) != label(s["anchor"]) and pick["score"][s["work"]] is not None
              and 0 <= pick["score"][s["work"]] - s["target"] < MARGIN]
     if shaky:
         print(f"\nWithin {MARGIN:.0%} above the slot's target: " + "; ".join(shaky))
@@ -470,32 +529,69 @@ def ratings(rows):
             v = r["work"][w]
             cells.append("-" if not v else f"{v['score']:.0%} ± {v['ci']:.0%}"
                          + (", partial" if v["partial"] else "") + (", supporting only" if v["supporting"] else "")
-                         + (", scaled" if v.get("scaled") else ""))
+                         + (", scaled" if v.get("scaled") else "") + (", bridged" if v.get("bridged") else ""))
         usd = f"${r['usd']:.2f}" if r["usd"] else "-"
         basis = "; ".join([r["basis"]] + r["notes"])
         print(f"| {r['model']} | {r['effort']} | {r['provider']} | " + " | ".join(cells) + f" | {usd} | {basis} |")
 
 
+def anchor_review(seats, rows, offer):
+    pool = offer or rows
+    lines = []
+    for s in seats:
+        a, w = s["anchor"], s["work"]
+        notes = []
+        if a.get("deprecated"):
+            notes.append("Artificial Analysis has deprecated it")
+        if (a["work"][w] or {}).get("bridged"):
+            notes.append(f"its {w} score is bridged")
+        if offer and a not in offer:
+            notes.append("the client does not offer it")
+        better = sorted((r for r in pool if r is not a and allowed(r, s) and r["score"][w] is not None and r["usd"]
+                         and r["usd"] <= a["usd"] + 1e-9 and r["score"][w] - r["work"][w]["ci"] > s["target"]),
+                        key=lambda r: -r["score"][w])
+        if better:
+            b = better[0]
+            notes.append(f"{label(b)} scores {b['score'][w]:.0%} ± {b['work'][w]['ci']:.0%} for ${b['usd']:.2f}, "
+                         "clearly better for no more cost")
+        if notes:
+            lines.append(f"- {s['name']}, {label(a)} at {s['target']:.0%} for ${a['usd']:.2f}: " + "; ".join(notes))
+    return lines
+
+
 def levels_of(db):
-    out = {k: dict(v) for k, v in LEVELS.items()}
-    for k, v in db.get("levels", {}).items():
-        if k not in out:
-            sys.exit(f"model database: unknown level {k}")
-        out[k].update(v)
-    return out
+    levels = db.get("levels", {})
+    if "anchors" not in levels:
+        sys.exit("model database: no level anchors; update it from the skill's templates/models.json")
+    anchors = {}
+    for name, spec in levels["anchors"].items():
+        model, _, eff = spec.rpartition("@")
+        anchors[name] = dict(model=model, effort=eff, reason="model database")
+    return anchors, levels.get("ceilingMultiple", CEILING), levels.get("ceilingHeadroom", HEADROOM)
 
 
-def setup(db_path=None, extra=()):
+def setup(db_path=None, extra=(), choices=None, available=None, client=(), anchor_changes=None):
     machine = AGENT_RUNS / "models.json"
     db_path = db_path or (machine if machine.exists() else SKILL / "templates" / "models.json")
     db, rows = load(db_path)
-    levels = levels_of(db)
-    return db_path, db, rows, levels, slots(personas(extra), levels)
+    available = {m: list(e) for m, e in (available or {}).items()}
+    found, skipped = client_names(client, rows)
+    for model, efforts in found.items():
+        available.setdefault(model, []).extend(efforts)
+    offer = [r for r in rows if r["effort"] in available.get(r["model"], [])]
+    scale = normalise(rows, offer) if offer else None
+    anchors, multiple, headroom = levels_of(db)
+    chosen = {**read_choices(choices, "Anchors"), **(anchor_changes or {})}
+    seats = slots(personas(extra))
+    anchor(seats, rows, {**anchors, **chosen}, multiple, headroom)
+    ctx = dict(available=available, offer=offer, skipped=skipped, scale=scale,
+               multiple=multiple, headroom=headroom, chosen=chosen)
+    return db_path, db, rows, seats, ctx
 
 
 def main(args):
     db_path, show_ratings, available, client, multi, weight, top = None, False, {}, [], set(), {}, 3
-    write, choices, pin, unpin, extra = False, None, {}, [], []
+    write, choices, pin, unpin, extra, anchor_changes = False, None, {}, [], [], {}
     while args:
         flag, args = args[0], args[1:]
         if flag == "--ratings":
@@ -526,6 +622,10 @@ def main(args):
             name, _, spec = value.partition("=")
             model, _, eff = spec.rpartition("@")
             pin[name] = dict(model=model, effort=eff, reason="user choice")
+        elif flag == "--anchor":
+            name, _, spec = value.partition("=")
+            model, _, eff = spec.rpartition("@")
+            anchor_changes[name] = dict(model=model, effort=eff, reason=f"user choice {datetime.date.today()}")
         elif flag == "--unpin":
             unpin.append(value)
         elif flag == "--choices":
@@ -534,39 +634,44 @@ def main(args):
             extra.append(value)
         else:
             sys.exit(__doc__)
-    db_path, db, rows, levels, seats = setup(db_path, extra)
     choices = choices or AGENT_RUNS / "model-choices.md"
+    db_path, db, rows, seats, ctx = setup(db_path, extra, choices, available, client, anchor_changes)
+    available = ctx["available"]
     names = {s["name"] for s in seats}
-    for name in list(pin) + unpin + list(weight):
+    for name in list(pin) + unpin + list(weight) + list(anchor_changes):
         if name not in names:
             sys.exit(f"unknown slot {name}; slots are {', '.join(sorted(names))}")
     pins = {k: v for k, v in {**read_choices(choices), **pin}.items() if k not in unpin}
     weights = [weight.get(s["name"], 1) for s in seats]
     print(f"Database: {db_path}, version {db.get('version')}, rated {db.get('rated')}, {len(rows)} rows")
     print(f"Cost plan: {db.get('plan', {}).get('description', 'list prices')}")
-    print("Levels: " + ", ".join(f"{k} {v['target']:.0%} up to ${v['ceiling']:.2f}" for k, v in levels.items())
-          + (" (from the database)" if db.get("levels") else ""))
-    print(f"Choices: {choices}" + (f", pins for {', '.join(pins)}" if pins else ", no pins"))
+    if ctx["scale"]:
+        print("Scores: percentages of the best row the client offers for each work type")
+    else:
+        print("Scores: percentages of the frontier, since no client models were given")
+    print(f"Levels: each slot's target is its anchor's score; its ceiling {ctx['multiple']:g} times its anchor's cost, "
+          f"and at least ${ctx['headroom']:.2f} above it")
+    print(f"Choices: {choices}" + (f", pins for {', '.join(pins)}" if pins else ", no pins")
+          + (f", anchors for {', '.join(ctx['chosen'])}" if ctx["chosen"] else ""))
     print(f"Slots: {len(seats)} from PERSONAS.md" + (f" and {', '.join(extra)}" if extra else "")
           + (f", weighted {weight}" if weight else ", equally weighted"))
+    for line in anchor_order(seats):
+        print(f"Anchor order: {line}")
     if show_ratings:
         ratings(rows)
 
-    results = search(rows, seats, weights, multi, top)
+    pool = [r for r in rows if r["model"] in available] if available else rows
+    results = search(pool, seats, weights, multi, top)
     best = results[0][1]
     rule = "one effort per model" + (f", any set of efforts for {', '.join(sorted(multi))}" if multi else "")
     show(f"Best setup, {rule}", best, seats, weights)
     if len(results) > 1:
         print("\nNext best:\n" + "\n".join(f"- {summary(o, seats, weights)}" for _, o in results[1:]))
 
-    if client:
-        found, skipped = client_names(client, rows)
-        for model, efforts in found.items():
-            available.setdefault(model, []).extend(efforts)
-        if skipped:
-            print("\nClient models not used: " + "; ".join(skipped))
+    if ctx["skipped"]:
+        print("\nClient models not used: " + "; ".join(ctx["skipped"]))
     if available:
-        now = [r for r in rows if r["effort"] in available.get(r["model"], [])]
+        now = ctx["offer"]
         missing = [f"{m} {e}" for m, es in available.items() for e in es
                    if not any(r["model"] == m and r["effort"] == e for r in rows)]
         show("Available now", now, seats, weights, pins)
@@ -575,9 +680,12 @@ def main(args):
         lines = swaps(now, best, seats)
         if lines:
             print("\n## Swaps from available now to the best setup\n\n" + "\n".join(lines))
+    review = anchor_review(seats, rows, ctx["offer"])
+    if review:
+        print("\n## Anchor review\n\n" + "\n".join(review))
 
-    if write or pin or unpin:
-        write_choices(choices, pins, (rule, best, seats, weights) if write else None, db_path, db)
+    if write or pin or unpin or anchor_changes:
+        write_choices(choices, pins, ctx["chosen"], (rule, best, seats, weights) if write else None, db_path, db)
 
 
 if __name__ == "__main__":
