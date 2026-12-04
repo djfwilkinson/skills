@@ -165,9 +165,9 @@ assumption, reopen only that node and what hangs off it.
 
 ## Inside an orchestrated run
 
-When an orchestrated skill such as `orchestrated-plan` or
-`orchestrated-product-run` follows this file, the tree, rounds and options are
-the same, and these differences apply:
+When an orchestrated skill such as `orchestrated-plan`,
+`orchestrated-product-run` or `orchestrated-minions-run` follows this file,
+the tree, rounds and options are the same, and these differences apply:
 
 - Each round is one `Discuss/Gather Inputs` ticket, written under Writing the
   ask in `HUMAN-ASKS.md`. The where-we-are block, any wholesale proposal, and

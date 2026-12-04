@@ -8,6 +8,10 @@ Dated sections contain only these bullets:
 - removed: `skill-id`
 - renamed: `old-id` -> `new-id`
 
+## 2026-12-03
+
+- added: `orchestrated-minions-run`
+
 ## 2026-10-15
 
 - added: `orchestrated-product-run`

@@ -40,9 +40,9 @@ written for agents, engine tickets, run files, subagent prompts or other
 agent-facing text.
 
 One exception to the repository-file rule: the user's part of an
-`orchestrated-plan` plan file follows this skill even though the file is stored
-in the project. `public-docs` does not apply to that part, and this skill does
-not apply to the rest of the file.
+`orchestrated-plan` plan file or a Minions plan follows this skill even though
+the file sits in the project. `public-docs` does not apply to that part, and
+this skill does not apply to the rest of the file.
 
 One exception to the engine-ticket rule: the ask of an orchestrated-run human
 ticket, in its Objective or latest Interaction log entry and on its ask page,
@@ -72,9 +72,10 @@ faults. Repeat the right term when that is clearer.
 
 ## Explain in order
 
-Apply this to the user's part of an `orchestrated-plan` plan file, to a round
-of `grill-to-done` questions, and to any other reply or artifact that explains
-something at length that the reader has not seen before. Progress updates and
+Apply this to the user's part of an `orchestrated-plan` plan file or a Minions
+plan, to a round of `grill-to-done` questions, and to any other reply or
+artifact that explains something at length that the reader has not seen
+before. Progress updates and
 short answers keep the lead-with-the-result rule; a ticket ID in a progress
 update is a reference, not an explanation.
 

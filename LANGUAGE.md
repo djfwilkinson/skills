@@ -263,7 +263,7 @@ Avoid:
 
 Auto-invoked library skill that shapes **chat replies** and **response-only artifacts** while they are being composed. It is not a separate rewrite or audit step. Chat replies and response-only artifacts are human-facing copy, not public copy.
 
-It also governs the user part of an orchestrated-plan plan file, which is stored in the project, grill-to-done rounds, and every return-to-user ask, including the ask text stored on a human ticket. It requires that no concept, label or term is named before it is explained.
+It also governs the user part of an orchestrated-plan plan file or a Minions plan, even though the file sits in the project, grill-to-done rounds, and every return-to-user ask, including the ask text stored on a human ticket. It requires that no concept, label or term is named before it is explained.
 
 Avoid:
 - using it to restyle public copy
@@ -411,7 +411,7 @@ Related:
 - work type
 
 Avoid:
-- running two tickets for one persona at one level at once, except `locator` tickets, one per survey area, which orchestrated-plan's and orchestrated-product-run's persona files allow
+- running two tickets for one persona at one level at once, except `locator` tickets, one per survey area, which orchestrated-plan's, orchestrated-product-run's and orchestrated-minions-run's persona files allow, and `spec-cold-reader` and `spec-critic` tickets, one per spec, which orchestrated-minions-run's persona file allows
 - giving one ticket units that need different personas or levels
 - defining a persona per level, such as a senior engineer persona; the level is a ticket field
 - naming specific models in persona definitions, other than in its models rule
@@ -1140,11 +1140,11 @@ Avoid:
 
 ### Plan workspace
 
-The folder `<project>/.agent-runs/orchestrated-plan/<timestamp-short-name>/` holding `first-pass.md`, `plan.md` and `files/`. It sits outside the run folder because an Agent Task may write project files but not run files, and only a Plan ticket may add other files under the run folder. Plan-drafting tickets write only here.
+The folder under `<project>/.agent-runs/` where a planning run's plan-drafting tickets write, and only there: `orchestrated-plan/<timestamp-short-name>/` holding `first-pass.md`, `plan.md` and `files/`, or `orchestrated-minions-run/<timestamp-short-name>/` holding a Minions plan. It sits outside the run folder because an Agent Task may write project files but not run files, and only a Plan ticket may add other files under the run folder.
 
 ### User part
 
-The `For you` part of a plan file. It explains the plan in the order a newcomer can follow, with the reason for each step. The user-response skill governs it, even though the file is stored in the project; public-docs does not apply to it.
+The `For you` part of a plan file or a Minions plan. It explains the plan in the order a newcomer can follow, with the reason for each step. The user-response skill governs it, even though the file is stored in the project; public-docs does not apply to it.
 
 ### Agent part
 
@@ -1164,7 +1164,7 @@ Avoid:
 
 ### Locator
 
-Persona in orchestrated-run's persona file for Research survey units, always at `junior`, research work. The only persona that runs in parallel with itself at one level, one ticket and one roster session entry per survey area, as orchestrated-plan's and orchestrated-product-run's persona files allow.
+Persona in orchestrated-run's persona file for Research survey units, always at `junior`, research work. It runs in parallel with itself at one level, one ticket and one roster session entry per survey area, as orchestrated-plan's, orchestrated-product-run's and orchestrated-minions-run's persona files allow. The spec cold reader and spec critic, one per spec, are the only other personas with that exception.
 
 ### Planning brief
 
@@ -1176,11 +1176,11 @@ The short draft of the broad ideas, `first-pass.md`, written quickly by the plan
 
 ### Plan author
 
-Persona, defined in orchestrated-plan's persona file, that drafts and amends a plan file, an Agent Task of coding work at `senior` or `principal`. Blocks and names a gap rather than guessing.
+Persona, defined in orchestrated-plan's persona file, that drafts and amends a plan file or a Minions plan, an Agent Task of coding work at `senior` or `principal`. Blocks and names a gap rather than guessing.
 
 ### Plan reviewer
 
-Persona, defined in orchestrated-plan's persona file, that adversarially reviews a first pass or full plan. Its rounds are the planning run's Adversarial Review, replacing the base module-boundary and pre-completion reviews, and it and the plan author are not implementation tickets. A full review has three lenses: correctness, coverage and followability, and reader test.
+Persona, defined in orchestrated-plan's persona file, that adversarially reviews a first pass or full plan. Its rounds are the planning run's Adversarial Review, replacing the base module-boundary and pre-completion reviews, and it and the plan author are not implementation tickets. A full review has three lenses: correctness, coverage and followability, and reader test. In an orchestrated Minions run, its lenses are coverage and shape, and reader test, and the spec critic takes correctness.
 
 ### Reader test
 
@@ -1267,6 +1267,81 @@ The recommended minimal-complete product package presented at the top of a `Disc
 ### Mock contract
 
 The explicit boundary declared on every mock under `<run-dir>/mocks/` and recorded in `GOALS.md` or `WORKINGHINTS.md` when accepted: `Fidelity` (`wireframe` or `sign-off`), `Binding` (the exact flow, states, copy, or visual rules the mock obliges), `Context only` (surrounding page chrome, sample data, or adjacent features shown only for context that must not be built or tested against), and `Overrides` (any adjustments from user acceptance).
+
+### Orchestrated Minions run
+
+User-invoked library skill (`orchestrated-minions-run`) that runs one orchestrated run to plan work for the Minions pipeline, in two halves. First, discovery, mocks and proposal rounds settle the direction with the user: the approach chosen from the alternatives, the contract that changes, and the tickets and their order. Then the build-out drafts every Minions ticket's spec, with further grilling rounds for what it uncovers, and checks each spec with Minions' lint, a DoD carve-out check, a cold read, a spec critic, and a plan-reviewer for coverage, shape and the reader test. The user signs off a plain-language Minions plan, which accepts the specs it links. It replaces `minions-plan`'s planning process but not its requirements, which it reads from the installed plugin at run time. It files nothing during the run; at completion it makes the filing offer.
+
+Related:
+- Minions plan
+- Minions references
+- direction acceptance
+- plan sign-off
+- filing offer
+
+Avoid:
+- running `minions-plan` after it, which plans the same work again
+- filing a Minions plan's specs without `verbatimSpec`, which lets the Minions Planner rewrite them
+
+### Minions plan
+
+The plan file an orchestrated Minions run produces, with a banner, a `For you` part, and a `Filing` part holding the manifest and how to file, plus one spec file per task or feature wave under `specs/` in its workspace, `<project>/.agent-runs/orchestrated-minions-run/<timestamp-short-name>/`. The spec files are the text filed verbatim. It is not published to the project, because Jira holds the filed text.
+
+Related:
+- manifest
+- draft ID
+- plan revision
+- plan file (orchestrated-plan's two-part plan, a different layout)
+
+### Direction acceptance
+
+The user's acceptance, in an orchestrated Minions run, of the approach, the contract that changes, and the Minions tickets and their order, before any spec is drafted. It is not acceptance of spec text.
+
+### Plan sign-off
+
+The user's acceptance, in an orchestrated Minions run, of the plain-language `For you` part at the plan's current revision. It also accepts the linked specs as the text Minions builds from. Filing still asks its own yes.
+
+Avoid:
+- showing the specs in full to get sign-off
+
+### Draft ID
+
+A Minions plan's name for a ticket before filing gives it a key: `M1` for a task or feature, `M2.1` for a feature's wave, `S1` for a linked set. Never reused and never in spec text.
+
+### Plan revision
+
+A Minions plan's `R<n>`, raised on every change to its `For you` part, a spec, an attachment or a manifest value, but not for check records, the revision list, or the banner's Status and Filed lines. Each spec records the revision its text last changed at; a check of a spec holds until that spec changes. Sign-off names the revision it accepted.
+
+### Filing blocker
+
+A reason recorded in a Minions plan that a Minions ticket cannot be filed yet: its repo is not ingested, cannot dispatch, has no board, or has blocking setup problems. Planning continues; filing skips that ticket until it clears.
+
+### Checkpoint wave
+
+A feature wave filed with `waveAutoMerge` false, so Minions pauses for the user to review and merge it before later waves build on it.
+
+Avoid:
+- bare **checkpoint** for it, which means a unit checkpoint in an orchestrated run
+
+### Manifest
+
+The section of a Minions plan's `Filing` part with one entry per Minions ticket by draft ID: its kind (task, or feature with one sub-entry per wave), spec file, repo, Build from and Merge into, auto-merge, dependencies, size and risk dials, board fields, sprint and attachments, as planning read them from Minions. Filing re-resolves live values; the manifest does not replace the user's filing yes.
+
+### Minions references
+
+The files of the installed Minions plugin that an orchestrated Minions run reads for what Minions requires: `minions-plan`'s skill file and the references, scripts and agent files it names, `minions-spec`'s skill file, and the plugin's Minions rule. They win on what the specs, shape, checks and filing must satisfy; the run's own skill wins on how it gets there.
+
+### Spec cold reader
+
+Persona, defined in orchestrated-minions-run's persona file (`spec-cold-reader`, Research, coding work at `standard` or `senior`), that reads one Minions spec with only that spec and its repository, and reports the files it would change, the test it would write per acceptance criterion, and the questions it would have to ask. Its brief is the Minions cold-reader agent body, read at assignment. One ticket and fresh session per spec, several at once.
+
+### Spec critic
+
+Persona, defined in orchestrated-minions-run's persona file (`spec-critic`, Adversarial Review, review work at `standard` or `senior`), that attacks one Minions spec in the Minions critic's narrow or full mode, with only that spec, its repository and its repo rules. Its brief is the Minions critic agent body, read at assignment. One ticket per spec per pass, in a session never shared with another spec.
+
+### Filing offer
+
+The one offer, at the end of an orchestrated Minions run's completion message, to file the signed-off plan through the Minions plugin's `minions-spec` skill. It is not waited on. A yes is the user asking to file; `minions-spec` still shows each spec and the resolved values and asks for its own yes.
 
 ## Defect capture and defect runs
 
