@@ -28,9 +28,11 @@ row, marked over ceiling. A row within two points below the target counts as
 meeting it when it costs at most two-thirds of the cheapest row that does; it
 is marked near target.
 
-The best setup offers each model at one effort, or at any set of efforts for a
-model named with --multi, using only the client's models when they are given, and ranks setups by total shortfall below target,
-then by mean cost per task, weighted by --weight, default 1.
+The best setup offers each model at one effort, or at every effort at once for
+a model named with --multi or offered by the client at more than one effort,
+using only the client's models when they are given, and ranks setups by total
+shortfall below target, then by mean cost per task, weighted by --weight,
+default 1.
 
 A Models rule is "only <model>[, <model>]", which considers just those models,
 or "not <model>[, <model>]", which considers every other model; each name
@@ -52,7 +54,7 @@ offered, and offered rows clearly better than an anchor for no more cost.
 database defaults to ~/.agent-runs/models.json, or the skill's
 templates/models.json when that is missing.
 """
-import datetime, itertools, json, math, re, sys
+import datetime, json, math, re, sys
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parent.parent
@@ -421,7 +423,7 @@ def search(rows, seats, weights, multi, top):
     for m in sorted({r["model"] for r in rows}):
         own = undominated([r for r in rows if r["model"] == m])
         if m in multi:
-            options.append([list(s) for k in range(1, len(own) + 1) for s in itertools.combinations(own, k)])
+            options.append([own])
         elif own:
             options.append([[r] for r in own])
     vectors = [[keys(o, seats) for o in opts] for opts in options]
@@ -554,6 +556,11 @@ def anchor_review(seats, rows, offer):
             b = better[0]
             notes.append(f"{label(b)} scores {b['score'][w]:.0%} ± {b['work'][w]['ci']:.0%} for ${b['usd']:.2f}, "
                          "clearly better for no more cost")
+        top = max((r for r in pool if allowed(r, s) and r["score"][w] is not None and r["usd"]),
+                  key=lambda r: r["score"][w], default=None)
+        if s["level"] == "principal" and top and top["score"][w] - top["work"][w]["ci"] > s["target"]:
+            notes.append(f"the best offered row, {label(top)} at {top['score'][w]:.0%} ± {top['work'][w]['ci']:.0%} "
+                         f"for ${top['usd']:.2f}, is clearly above this principal bar")
         if notes:
             lines.append(f"- {s['name']}, {label(a)} at {s['target']:.0%} for ${a['usd']:.2f}: " + "; ".join(notes))
     return lines
@@ -660,10 +667,11 @@ def main(args):
     if show_ratings:
         ratings(rows)
 
+    multi |= {m for m, efforts in available.items() if len(set(efforts)) > 1}
     pool = [r for r in rows if r["model"] in available] if available else rows
     results = search(pool, seats, weights, multi, top)
     best = results[0][1]
-    rule = "one effort per model" + (f", any set of efforts for {', '.join(sorted(multi))}" if multi else "")
+    rule = "one effort per model" + (f", every effort at once for {', '.join(sorted(multi))}" if multi else "")
     show(f"Best setup, {rule}", best, seats, weights)
     if len(results) > 1:
         print("\nNext best:\n" + "\n".join(f"- {summary(o, seats, weights)}" for _, o in results[1:]))

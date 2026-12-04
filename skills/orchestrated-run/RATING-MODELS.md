@@ -73,15 +73,18 @@ user says so.
 
 ## Setup analysis
 
-A client usually offers each model at one effort, so the efforts it offers
-decide which slots get cheap rows. A slot is one work type at one level, such
-as `coding/senior`, shared by the personas that may run at it.
-`scripts/model_setup.py` rates the database, builds the slots from the persona
-table in `PERSONAS.md`, and reports:
+A client may offer a model at one effort or at several, and subagents can run
+different efforts of one model at the same time. When it offers one, that
+effort decides which slots the model can take cheaply. A slot is one work type
+at one level, such as `coding/senior`, shared by the personas that may run at
+it. `scripts/model_setup.py` rates the database, builds the slots from the
+persona table in `PERSONAS.md`, and reports:
 
 - the best setup: every combination of one effort per model, of the client's
-  models when they are given, searched for the least shortfall below target, then the lowest mean cost per task, with each
-  slot assigned as Choosing a model does;
+  models when they are given, searched for the least shortfall below target,
+  then the lowest mean cost per task, with each slot assigned as Choosing a
+  model does. A model the client offers at more than one effort, or named
+  with `--multi`, counts at every effort at once;
 - with `--client <name>...`, the client's model names as it lists them, such
   as `claude-haiku-5-5-thinking-high` or `grok-4.7-high`, the assignment those
   give now, using the user's pins, and the swaps from them to the best setup.
@@ -89,10 +92,8 @@ table in `PERSONAS.md`, and reports:
 
 Options:
 
-- `--multi <model>` lets a model be offered at several efforts at once, only
-  for a client that offers more than one effort of that model. Clients
-  usually offer one effort per model, Grok included. The report names the
-  efforts chosen.
+- `--multi <model>` counts a model at every effort at once, for a client whose
+  efforts the user can add to. The report names the efforts chosen.
 - `--weight <slot>=<n>` sets how often a slot works relative to the others;
   slots weigh equally otherwise. `scripts/run_usage.py` shows how often each
   persona and level worked in past runs.
@@ -229,7 +230,11 @@ anchor review naming reasons to move one:
 - the anchor's score for its work type is bridged, not measured;
 - the client does not offer the anchor;
 - an offered row scores above the target by more than its own interval, for no
-  more than the anchor's cost.
+  more than the anchor's cost;
+- for a `principal` slot, the best offered row scores above the target by more
+  than its own interval, at any cost. A principal bar should not be told apart
+  from the best the client offers, so it moves up when a stronger model
+  arrives, while lower bars stay where the user set them.
 
 A deprecated or bridged anchor still sets a valid bar while its row stays in
 the database. Move it when the user wants the bar to follow a newer model of
@@ -250,14 +255,13 @@ that thinks at length can cost more per task than a dearer one.
 Adjust cost for the plan the user's client bills under, in the database's
 `plan`:
 
-- Cursor Teams and Enterprise add a token rate to every input, output, and
-  cached token on third-party models. Grok, Composer, and Auto are exempt.
-  From 2026-10-20, so are Claude Haiku 5.5, Gemini 2.5 Flash, Gemini 3 Flash,
-  Gemini 3.1 Flash Lite, Gemini 3.5 Flash Lite, Gemini 3.7 Flash, Gemini 3.8
-  Flash, GLM 5.3 Flash, GPT-4.1 Nano, GPT-4o Mini, GPT-5 Mini, GPT-5.1 Codex
-  Mini, GPT-5.4 Mini, GPT-5.4 Nano, and GPT-5.6 Luna. The list can grow; check
-  Cursor's Models and Pricing page before a refresh. Set `tokenRatePerMillion`
-  and `exempt`. Each entry matches the start of a model id, so `grok-` covers
+- Teams and Enterprise plans add a token rate to every input, output, and
+  cached token on third-party models. Included models, such as Grok and
+  Composer, and Cost mode are exempt, and so is every third-party model whose
+  cache-read price is strictly below $0.10 per million tokens on every pricing
+  tier. Check the Models and Pricing page, <https://cursor.com/docs/models>,
+  before a refresh and add each model under that price to `exempt`; a model at
+  exactly $0.10 pays the rate. Set `tokenRatePerMillion` and `exempt`. Each entry matches the start of a model id, so `grok-` covers
   every Grok and `claude-haiku-5-5` covers that model. `model_setup.py` adds
   the rate using each row's tokens per task.
 - A contract discount the user states, such as included Cursor model usage on
