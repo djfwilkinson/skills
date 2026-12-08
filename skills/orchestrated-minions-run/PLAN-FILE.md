@@ -18,14 +18,17 @@ The orchestrator creates the plan workspace at the start of the run:
 
 ```text
 minions-context.md   live Minions data and the rules subagents need
+brief.md             wave map, shared contracts, one drafting brief per spec
 plan.md              the banner, For you and Filing
-specs/               one spec file per task or feature wave
+specs/               each spec file and its checks file
 files/               attachments the specs use
 ```
 
-`.agent-runs/` is gitignored, and nothing here is committed. The orchestrator
-owns `minions-context.md`. The `plan-author` owns `plan.md`, `specs/` and
-`files/` while its ticket is active. After it resolves, the orchestrator
+`.agent-runs/` is gitignored, and nothing here is committed. Each file has
+one owner while its ticket is active: the orchestrator owns
+`minions-context.md`; the `plan-architect` owns `brief.md` and `files/`;
+each `spec-drafter` owns its spec file and checks file; the `plan-author`
+owns `plan.md`. After the `plan-author` ticket resolves, the orchestrator
 edits only the banner's Status and Filed lines.
 
 ## Minions context
@@ -54,6 +57,7 @@ linked set. They never appear in spec text and are never reused.
 - A task's spec is `specs/M<n>-<slug>.md`.
 - A feature's waves are `specs/M<n>-<slug>/<n>.<w>-<slug>.md`, one full spec
   per wave. The feature's title and summary live in the manifest.
+- Each spec has a checks file beside it with `.checks` before `.md`.
 - A spec's Dependencies section uses the template's forms. A key that does
   not exist yet is `PENDING`: `Cross-repo: PENDING (<repo label>) must be
   Done first.` across repos, or `PENDING must be Done first.` for a
@@ -61,17 +65,43 @@ linked set. They never appear in spec text and are never reused.
   draft ID.
 - Same-repo work is a chain of tasks when each must wait until the one
   before is Done, or a feature when its waves build on one feature branch.
-- When a draft ID is retired, delete its spec file and any attachment no
-  live ticket uses, and record it in Revisions.
+- When a draft ID is retired, its spec and checks files are deleted, and the
+  plan's Revisions list records it.
+
+## Brief
+
+`brief.md` holds, in order:
+
+1. **Wave map.** Each draft ID in filing order with its title, repo, theme,
+   size, risk, whether it is a checkpoint wave, its dependencies, and every
+   acceptance criterion it owns, one line each.
+2. **Shared contracts.** Each schema, signature, payload, setting name or
+   status set more than one spec uses, quoted exactly as every spec must pin
+   it, with the specs that use it.
+3. **One drafting brief per spec.** Its scope and what it must not do; the
+   acceptance criteria it owns; the shared contracts it pins; what earlier
+   waves give it and what later waves take from it; the paths to open, from
+   the discovery and survey tickets; the decisions, assumptions and mock
+   Binding that apply; its attachments; and its Out of Scope lines.
 
 ## Revisions
 
-The banner's `Revision: R<n>` rises with every change to the `For you` part,
-a spec, an attachment's content, or a manifest value. It does not rise for
-the Checks section, the Revisions list, the banner's Status and Filed lines,
-or the time live data was read. Each spec's manifest entry records the
-revision its text last changed at. A check of a spec holds until that spec
-changes; a reader-test check holds until the `For you` part changes.
+Each spec's checks file records its revision, `r<n>`, raised with every
+change to the spec's text or its attachments. The banner's `Revision: R<n>`
+rises with every change to the `For you` part or a manifest value, not for
+the Checks summary, the Revisions list, or the banner's Status and Filed
+lines. A check of a spec names the spec revision it covered and holds until
+that spec changes; a reader-test check holds until the `For you` part
+changes.
+
+## Checks file
+
+Headed by the spec's draft ID and current revision, then in order: each
+lint result; the DoD carve-out result and any open conflict; each
+cold-reader difference and question with how the spec now settles it; each
+critic pass and final-review finding with its ID, severity and disposition
+(fixed and verified, declined with the reason, or accepted by the user); and
+the spec revision each entry covered.
 
 ## Banner
 
@@ -133,31 +163,29 @@ conversation can file from it alone.
      sprint as planning read them; `autoMerge`: false unless the user asked
      for it and the repo allows it; and read-only repos only when the user
      opted out of the repo default;
-   - for a task: its spec file, the revision its text last changed at, size,
-     risk, dependencies (an existing key, or each `PENDING` line with its
-     upstream draft ID) and attachments;
-   - for a feature: its one- or two-sentence summary and epic attachments,
-     then one sub-entry per wave in order with title, spec file, the
-     revision its text last changed at, `waveAutoMerge` (false for a
-     checkpoint wave, true otherwise), size, risk, dependencies and
+   - for a task: its spec file and revision, size, risk, dependencies (an
+     existing key, or each `PENDING` line with its upstream draft ID) and
      attachments;
+   - for a feature: its one- or two-sentence summary and epic attachments,
+     then one sub-entry per wave in order with title, spec file and
+     revision, `waveAutoMerge` (false for a checkpoint wave, true otherwise),
+     size, risk, dependencies and attachments;
    - for each attachment: its file under `files/` and whether the user
      provided it or it was made for this plan;
    - required board fields with no default: `ask at filing`;
    - the lint flags for each spec beyond the file.
-5. **Checks.** For each spec, at the revision each check covered: the lint
-   result; the DoD carve-out result and any open conflict; each cold-reader
-   difference and question with how the spec now settles it; and each review
-   finding with its disposition (fixed and verified, declined with the
-   reason, or accepted by the user).
+5. **Checks.** One line per spec: its revision, a link to its checks file,
+   and any open DoD conflict, declined finding or finding the user
+   accepted.
 6. **How to file.**
    1. Locate the plugin folder that contains `skills/minions-plan/SKILL.md`:
       the one the client's skill list loads, otherwise
       `~/.cursor/plugins/local/minions/`, otherwise the most recently
       modified `~/.cursor/plugins/cache/*/minions/*/`. If its version differs
       from Minions source, say so.
-   2. Check the banner says signed off at the current revision. If not, file
-      nothing and say so.
+   2. Check the banner says signed off at the current revision, and each
+      spec is at the revision the manifest names. If not, file nothing and
+      say so.
    3. Check each filing blocker, and each `file after` condition, against
       live data. File nothing for a ticket whose blocker or condition still
       holds, and say why.
@@ -184,10 +212,11 @@ conversation can file from it alone.
 
 ## Consistency rules
 
-- Every Minions ticket in part one has one manifest entry and spec file, one
-  per wave for a feature, and the reverse.
-- Each spec's Dependencies section matches its manifest entry, and contracts
-  shared across a linked set are pinned identically in each member.
+- Every Minions ticket in the wave map, part one, the manifest and `specs/`
+  appears in all four, one spec per wave for a feature.
+- Each spec owns exactly the acceptance criteria its brief gives it, and
+  pins each shared contract it uses exactly as `brief.md` quotes it.
+- Each spec's Dependencies section matches its manifest entry.
 - Each spec's size and risk lines match its manifest entry, and every spec in
   a feature or linked set is large.
 - Every decision and accepted assumption appears in each spec it affects.

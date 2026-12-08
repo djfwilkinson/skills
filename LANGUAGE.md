@@ -411,7 +411,7 @@ Related:
 - work type
 
 Avoid:
-- running two tickets for one persona at one level at once, except `locator` tickets, one per survey area, which orchestrated-plan's, orchestrated-product-run's and orchestrated-minions-run's persona files allow, and `spec-cold-reader` and `spec-critic` tickets, one per spec, which orchestrated-minions-run's persona file allows
+- running two tickets for one persona at one level at once, except `locator` tickets, one per survey area, which orchestrated-plan's, orchestrated-product-run's and orchestrated-minions-run's persona files allow, and `spec-drafter`, `spec-cold-reader` and `spec-critic` tickets, one per spec, which orchestrated-minions-run's persona file allows
 - giving one ticket units that need different personas or levels
 - defining a persona per level, such as a senior engineer persona; the level is a ticket field
 - naming specific models in persona definitions, other than in its models rule
@@ -1164,7 +1164,7 @@ Avoid:
 
 ### Locator
 
-Persona in orchestrated-run's persona file for Research survey units, always at `junior`, research work. It runs in parallel with itself at one level, one ticket and one roster session entry per survey area, as orchestrated-plan's, orchestrated-product-run's and orchestrated-minions-run's persona files allow. The spec cold reader and spec critic, one per spec, are the only other personas with that exception.
+Persona in orchestrated-run's persona file for Research survey units, always at `junior`, research work. It runs in parallel with itself at one level, one ticket and one roster session entry per survey area, as orchestrated-plan's, orchestrated-product-run's and orchestrated-minions-run's persona files allow. The spec drafter, spec cold reader and spec critic, one per spec, are the only other personas with that exception.
 
 ### Planning brief
 
@@ -1180,7 +1180,7 @@ Persona, defined in orchestrated-plan's persona file, that drafts and amends a p
 
 ### Plan reviewer
 
-Persona, defined in orchestrated-plan's persona file, that adversarially reviews a first pass or full plan. Its rounds are the planning run's Adversarial Review, replacing the base module-boundary and pre-completion reviews, and it and the plan author are not implementation tickets. A full review has three lenses: correctness, coverage and followability, and reader test. In an orchestrated Minions run, its lenses are coverage and shape, and reader test, and the spec critic takes correctness.
+Persona, defined in orchestrated-plan's persona file, that adversarially reviews a first pass or full plan. Its rounds are the planning run's Adversarial Review, replacing the base module-boundary and pre-completion reviews, and it and the plan author are not implementation tickets. A full review has three lenses: correctness, coverage and followability, and reader test. In an orchestrated Minions run it gives one final review of the whole set, with two lenses (the whole set, and reader test), and the spec critic reviews each spec.
 
 ### Reader test
 
@@ -1270,7 +1270,7 @@ The explicit boundary declared on every mock under `<run-dir>/mocks/` and record
 
 ### Orchestrated Minions run
 
-User-invoked library skill (`orchestrated-minions-run`) that runs one orchestrated run to plan work for the Minions pipeline, in two halves. First, discovery, mocks and proposal rounds settle the direction with the user: the approach chosen from the alternatives, the contract that changes, and the tickets and their order. Then the build-out drafts every Minions ticket's spec, with further grilling rounds for what it uncovers, and checks each spec with Minions' lint, a DoD carve-out check, a cold read, a spec critic, and a plan-reviewer for coverage, shape and the reader test. The user signs off a plain-language Minions plan, which accepts the specs it links. It replaces `minions-plan`'s planning process but not its requirements, which it reads from the installed plugin at run time. It files nothing during the run; at completion it makes the filing offer.
+User-invoked library skill (`orchestrated-minions-run`) that runs one orchestrated run to plan work for the Minions pipeline, in two halves. First, discovery, mocks and proposal rounds settle the direction with the user: the approach chosen from the alternatives, the contract that changes, and the tickets and their order. Then a plan architect writes one drafting brief per spec, spec drafters write the specs in parallel, with further grilling rounds for what they uncover, and each spec gets Minions' lint, a DoD carve-out check, a cold read and two spec critic passes, before one final plan-reviewer review of the whole set. The user signs off a plain-language Minions plan, which accepts the specs it links. It replaces `minions-plan`'s planning process but not its requirements, which it reads from the installed plugin at run time. It files nothing during the run; at completion it makes the filing offer.
 
 Related:
 - Minions plan
@@ -1310,7 +1310,19 @@ A Minions plan's name for a ticket before filing gives it a key: `M1` for a task
 
 ### Plan revision
 
-A Minions plan's `R<n>`, raised on every change to its `For you` part, a spec, an attachment or a manifest value, but not for check records, the revision list, or the banner's Status and Filed lines. Each spec records the revision its text last changed at; a check of a spec holds until that spec changes. Sign-off names the revision it accepted.
+A Minions plan's `R<n>`, raised on every change to its `For you` part or a manifest value, but not for check records, the revision list, or the banner's Status and Filed lines. Each spec has its own revision, `r<n>`, raised when its text or attachments change; a check of a spec holds until that spec changes. Sign-off names the plan revision, which lists each spec's revision.
+
+### Drafting brief
+
+One spec's section of a Minions plan's `brief.md`, written by the plan architect: its scope, the acceptance criteria it owns, the shared contracts it pins, the paths to open, the decisions that apply and what it must not do, so its spec drafter can write it without the other specs.
+
+### Plan architect
+
+Persona, defined in orchestrated-minions-run's persona file (`plan-architect`, Agent Task, coding work at `senior` or `principal`), that turns the accepted direction into `brief.md`: the wave map, the contracts the specs share and one drafting brief per spec. It writes no spec.
+
+### Spec drafter
+
+Persona, defined in orchestrated-minions-run's persona file (`spec-drafter`, Agent Task, coding work at `standard` or `senior`), that writes one Minions spec from its drafting brief and applies that spec's cold read and critic findings. One ticket and session per spec, several at once.
 
 ### Filing blocker
 
@@ -1337,7 +1349,7 @@ Persona, defined in orchestrated-minions-run's persona file (`spec-cold-reader`,
 
 ### Spec critic
 
-Persona, defined in orchestrated-minions-run's persona file (`spec-critic`, Adversarial Review, review work at `standard` or `senior`), that attacks one Minions spec in the Minions critic's narrow or full mode, with only that spec, its repository and its repo rules. Its brief is the Minions critic agent body, read at assignment. One ticket per spec per pass, in a session never shared with another spec.
+Persona, defined in orchestrated-minions-run's persona file (`spec-critic`, Adversarial Review, review work at `standard` or `senior`), that attacks one Minions spec in the Minions critic's narrow or full mode, with only that spec, its repository and its repo rules. Its brief is the Minions critic agent body, read at assignment. One ticket per spec, never shared with another spec, carrying two passes and, after the final review, a check pass that raises only blocker or major findings.
 
 ### Filing offer
 

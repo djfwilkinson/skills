@@ -11,8 +11,8 @@ This skill is user-invoked. Start it only when the user explicitly invokes
 `orchestrated-minions-run`.
 
 Minions builds in the cloud from specs filed verbatim. This run settles the
-direction with the user early, then drafts and checks every Minions spec, and
-ends when the user signs off a plain-language plan.
+direction with the user early, then drafts and checks every Minions spec in
+parallel, and ends when the user signs off a plain-language plan.
 
 It requires `/orchestrated-run`, `orchestrated-product-run`,
 `orchestrated-plan`, `grill-to-done`, `user-response`, `public-docs`, and the
@@ -59,9 +59,8 @@ Authority:
   - discovery, mocks and proposal rounds replace its explore, approaches and
     design steps, and `grill-to-done` rounds with no question cap replace its
     capped questions and its question-tool asks;
-  - the critic runs as a `spec-critic` ticket per spec and `plan-reviewer`
-    adds coverage, shape and reader-test lenses, with two review rounds per
-    finding and cold reads before review at every size;
+  - a cold read before the critic at every size, two critic passes per spec
+    at every size, and a final review of the whole plan;
   - the user signs off the plain-language plan, and that sign-off accepts
     the specs it links; specs are linked, not shown, before filing;
   - filing is a separate yes through `minions-spec` at every size, and
@@ -102,28 +101,41 @@ Record these as user-confirmed working hints at the start. Invoking this skill
 confirms them.
 
 - **Planning settings.** Apply `orchestrated-plan`'s Planning depth is
-  standard, Not implementation, Review and Streaming settings to this run's
-  `plan-author` and `plan-reviewer` tickets, with these changes: there is no
-  publish unit; a review unit's `Covers` line names the `plan-author` unit
-  IDs it judges; and their checkpoints record
-  `Snapshot: none (non-implementation; gitignored workspace)`. The same
-  Review settings govern `spec-critic` findings, except that each changed
-  spec gets a full critic pass, not a review of its changed parts.
+  standard, Not implementation and Streaming settings to this run's
+  `plan-architect`, `spec-drafter`, `plan-author` and `plan-reviewer`
+  tickets, with these changes: there is no publish unit; a review unit's
+  `Covers` line names the units it judges; and checkpoints record
+  `Snapshot: none (non-implementation; gitignored workspace)`.
+- **Review rounds.** These replace `orchestrated-plan`'s Review setting:
+  - Critic pass 1: the spec's drafter fixes every finding, low ones
+    included.
+  - Critic pass 2 checks those fixes and the spec as it now stands. The
+    drafter fixes blocker and major findings and records the rest, which
+    may be declined with a reason. A spec gets no third critic pass.
+  - Final review: one `plan-reviewer` review of the whole plan. Its findings
+    are fixed by each file's owner. Then one checking round: a critic check
+    pass on each spec that changed, and a `plan-reviewer` check at `senior`
+    when `plan.md` changed. Anything still open after it goes to sign-off.
+  - Send a review ticket's findings to each owner whole, as one fix request;
+    do not triage them one by one. The owner blocks on a finding that needs
+    a user decision under the shared test, changes a brief, or changes what
+    direction accepted. Settle the user decisions from one review in one
+    grouped `grill-to-done` round.
 - **Models question.** Apply `orchestrated-product-run`'s setting, adding
   the `--personas` flags in `PERSONAS.md`.
-- **Personas.** `PERSONAS.md` adds `spec-cold-reader` and `spec-critic`,
-  their parallel sessions, and the levels this run uses.
+- **Personas.** `PERSONAS.md` adds `plan-architect`, `spec-drafter`,
+  `spec-cold-reader` and `spec-critic`, their parallel sessions, and the
+  levels this run uses.
 - **Product settings.** Apply `orchestrated-product-run`'s Minimal
   non-hacky solutions and First-party mocks and scoped mock contracts
   settings.
 - **Plan workspace.** Create it as PLAN-FILE.md's Where it lives says. It is
   not published: Jira holds the filed text.
-- **Coverage.** A spec is covered when, since its text last changed, it has
-  a clean lint and DoD carve-out check, a `spec-critic` pass and every
-  `plan-reviewer` lens its change needs, and every finding has a
-  disposition; it
-  has an applied cold read of its own; and the user has signed off a plan
-  revision that contains it.
+- **Coverage.** A spec is covered at its current revision when it has a
+  clean lint and DoD carve-out check, an applied cold read, both critic
+  passes, the final review and its checking round, and a disposition for
+  every finding, and the user has signed off the plan revision that names
+  it.
 - **Writing.** The `user-response` skill governs the user's part of the plan
   and every ask. Spec text follows the Minions spec template and its rules,
   and `public-docs` only where they are silent. The Filing part is engine
@@ -134,10 +146,10 @@ plan workspace, ready to file except for recorded filing blockers. It is the
 run's only goal; reconciling discovery and proposal rounds records unknowns,
 non-goals and mock contracts but adds no goal. Its acceptance criteria are the
 direction acceptance and every spec covered under Coverage. Its Verification
-is `defined`: the direction and sign-off Discuss tickets resolved, the
-Draft, cold-read, spec-critic and full-review tickets resolved, and each
-spec's last lint clean with no size warning. Non-goals: filing during the run, implementing the
-work, and changing project files.
+is `defined`: the direction and sign-off Discuss tickets resolved, every
+drafting, cold-read, critic and review ticket resolved, and each spec's last
+lint clean with no size warning. Non-goals: filing during the run,
+implementing the work, and changing project files.
 
 ## Stages
 
@@ -195,52 +207,50 @@ to what it accepted comes back to this stage first.
 
 ### 5. Build-out
 
-Create a `plan-author` Agent Task with the Draft prompt. It writes `plan.md`
-and every spec, and lints and checks each before it checkpoints.
+1. Create a `plan-architect` Agent Task with the Brief prompt. When it
+   checkpoints, check the wave map against what direction accepted; a
+   change to the accepted Minions tickets, order or checkpoint waves, such
+   as a split to fit a size or criteria limit, goes back to Direction first.
+2. Once the brief is accepted, create one `spec-drafter` ticket per spec
+   with the Draft spec prompt, all at once, and a `plan-author` ticket with
+   the Plan prompt.
 
 - A unit blocked on a missing fact gets Research; one blocked on a decision
   gets a `grill-to-done` round, with options prepared first as
-  `grill-to-done` requires. Route the answer back through the inbox.
+  `grill-to-done` requires. A gap in a brief goes to the `plan-architect` as
+  an added unit, and the change to each affected drafter. Route each answer
+  back through the inbox.
 - Turn a dial up when new evidence matches a signal the references list, say
   so in the next progress update, and redo the checks it controls. Turn one
   down only when the user asks.
-- A change to the accepted Minions tickets, order or checkpoint waves, such
-  as a split to fit the size limit, goes back to Direction for a round
-  accepting it. The `plan-author` blocks meanwhile. Once accepted, send it as
-  a `decision` naming the new draft IDs and the retired ones.
+- When Direction accepts a changed wave map, send it to the `plan-architect`
+  as a `decision` naming the new and retired draft IDs, then open drafters
+  for the new ones. Discard late results for a retired draft ID and cancel
+  its pending units.
 
 ### 6. Checks
 
-Each live spec goes through these in order; a spec created or replaced later
-goes through them on its own before it is reviewed.
+Each spec goes through these in order, independently of the others:
 
-1. When the unit that wrote the spec checkpoints `done`, create its
-   `spec-cold-reader` ticket with the Cold read prompt. Cold reads for
-   different specs run at once.
-2. Send each result to the `plan-author` as an added unit with the Cold read
-   follow-up prompt.
-3. When the cold read is applied, create the spec's `spec-critic` ticket
-   with the Spec critic prompt.
-4. When every live spec has an applied cold read, create the `plan-reviewer`
-   ticket with the Full review prompt.
+1. When its drafter checkpoints `done`, create its `spec-cold-reader` ticket
+   with the Cold read prompt.
+2. Send the result to its drafter with the Cold read follow-up prompt.
+3. Create its `spec-critic` ticket with the Spec critic prompt for pass 1,
+   and send the findings to its drafter with the Fix prompt.
+4. Resume the same critic for pass 2, and send the findings to its drafter
+   with the Fix prompt, saying it is pass 2.
 
-Route findings as stage 6 of `orchestrated-plan` does; a finding that would
-add behaviour the user did not accept is settled in one grouped
-`grill-to-done` round. Apply fixes with the Amend prompt. Then give each
-changed spec a new `spec-critic` pass and send the Re-review prompt where it
-says. Every finding ends fixed and verified by a later review, declined with
-a reason, or accepted by the user, and the `plan-author` records it in the
-Checks section. With the last round's Amend, say it is the last round, so
-near-limit size warnings are cleared. When a draft ID is retired, discard
-late results for it and cancel its pending units. The stage ends when every
-live spec meets Coverage except sign-off.
+When every live spec has finished pass 2, send the `plan-author` its Update
+unit, then create the `plan-reviewer` ticket with the Final review prompt.
+Run the final review's fixes and checking round under Review rounds, using
+the Fix, Check pass and Plan check prompts. The stage ends when every live
+spec meets Coverage except sign-off.
 
 ### 7. Sign-off
 
 Repeat steps 2 and 3 of Minions live data. When a manifest value or filing
 blocker changed, send the Refresh prompt and wait for its checkpoint; a
-refresh that would change spec text or part one is amended and goes through
-Checks.
+refresh that would change spec text or part one goes through Checks first.
 
 Present the current revision in one `Discuss/Gather Inputs` ticket. Lead with
 the sign-off request in the user's words, open `plan.md` where the client
@@ -251,8 +261,9 @@ words:
   spec line, the repo rule it waives, and that signing off tells the Minions
   builder to skip that work;
 - assumptions taken from questions not asked, with their cost;
-- each finding the run declined, with the spec line, the reason, and that
-  signing off leaves it out; and each finding the user accepted;
+- each blocker or major finding the run declined, with the spec line, the
+  reason, and that signing off leaves it out; and each finding the user
+  accepted;
 - the files to be attached to each Minions ticket, and filing blockers;
 - a link to each spec by its full path, and that signing off accepts them as
   the text Minions builds from, while filing still shows each spec and asks
@@ -266,8 +277,8 @@ Direction; other changes go through Checks; then present the new revision.
 
 ### 8. Complete
 
-Send `closing` to the `plan-author` and `plan-reviewer`, and reconcile both
-to `resolved`. Set the banner's Status to `signed off <date>`, then complete
+Send `closing` to every open streaming ticket and reconcile each to
+`resolved`. Set the banner's Status to `signed off <date>`, then complete
 under the `orchestrated-run` completion rules. The completion message opens
 with `**This orchestrated run is complete.**`, then gives the plan's path,
 what the Minions tickets deliver, the decisions and assumptions, and any
@@ -284,8 +295,8 @@ section. To file later, the user can ask: `File the Minions plan at
 
 When the user asks to change a completed plan, before or during filing, file
 nothing more. Register the run again, set `G-001` active and the banner's
-Status to `draft`, and open new `plan-author` and `plan-reviewer` tickets
-with the earlier ones on Reads; this is an exception to `orchestrated-plan`'s
+Status to `draft`, and open new tickets for the owners of what changes, with
+the earlier tickets on Reads; this is an exception to `orchestrated-plan`'s
 one-ticket rule, because the earlier tickets are closed. Take the change
 through the stages it needs and sign off again. A Minions ticket already
 filed changes only through Minions, with its own consent.
@@ -304,10 +315,11 @@ stage is the earliest one whose evidence is missing:
 - direction: a shaping decision or `fog` entry is open in `UNKNOWNS.md`, or
   no resolved Discuss ticket accepts the current approach, contract, Minions
   tickets, order and checkpoint waves;
-- build-out: a live draft ID has no spec, or its last lint is missing or
-  failed;
-- checks: a live spec does not meet Coverage apart from sign-off, or has a
-  size warning;
+- build-out: `brief.md` has no accepted wave map, or a live draft ID has no
+  spec or no clean lint at its current revision;
+- checks: per spec, the first of cold read, critic pass 1, critic pass 2 or
+  the final review and its checking round that has not finished, or a size
+  warning;
 - sign-off: live data was not refreshed after the last change, or no
   resolved Discuss ticket signs off the current revision;
 - complete: a streaming ticket is not resolved, the banner is not signed off,
