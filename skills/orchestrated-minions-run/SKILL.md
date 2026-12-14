@@ -1,6 +1,6 @@
 ---
 name: orchestrated-minions-run
-description: Plan work for Minions through an orchestrated run in the product-run style, ending in a signed-off plan that holds every Minions ticket's full spec and how to file it. Use only when explicitly invoked by the user.
+description: Plan work for Minions through an orchestrated run in the product-run style, ending in an accepted outline plan converted into Minions specs and a signed-off filing plan. Use only when explicitly invoked by the user.
 disable-model-invocation: true
 argument-hint: "<what to plan for Minions>"
 ---
@@ -10,9 +10,11 @@ argument-hint: "<what to plan for Minions>"
 This skill is user-invoked. Start it only when the user explicitly invokes
 `orchestrated-minions-run`.
 
-Minions builds in the cloud from specs filed verbatim. This run settles the
-direction with the user early, then drafts and checks every Minions spec in
-parallel, and ends when the user signs off a plain-language plan.
+Minions builds in the cloud from specs filed verbatim. This run works in two
+halves. First it plans the work as an ordinary engineering plan, aware only of
+the constraints Minions sets, and the user accepts that outline plan. Then it
+converts the accepted plan into Minions specs, checks them, and ends when the
+user signs off a short filing plan.
 
 It requires `/orchestrated-run`, `orchestrated-product-run`,
 `orchestrated-plan`, `grill-to-done`, `user-response`, `public-docs`, and the
@@ -27,7 +29,8 @@ required reads after compaction:
   and [PROMPTS.md](PROMPTS.md);
 - `orchestrated-product-run`'s `SKILL.md` (run settings and stages 1 to 3),
   `PERSONAS.md` and `PROMPTS.md`;
-- `orchestrated-plan`'s `SKILL.md`, `PERSONAS.md` and `PROMPTS.md`;
+- `orchestrated-plan`'s `SKILL.md`, `PERSONAS.md`, `PLAN-FILE.md` and
+  `PROMPTS.md`;
 - the `grill-to-done`, `user-response` and `public-docs` skill files;
 - the Minions references, under Minions references below.
 
@@ -44,10 +47,11 @@ needs the Minions plugin installed.
 
 The Minions references are, inside that folder, `skills/minions-plan/SKILL.md`
 and every file the section of it that lists its scripts and references
-names, `skills/minions-spec/SKILL.md`, and `rules/minions.mdc`. Read
-`minions-plan`, `minions-spec` and the rule in full before discovery, without
-invoking them. Record the folder, the version in
-`.cursor-plugin/plugin.json`, and the reference paths in `WORKINGHINTS.md`.
+names, `skills/minions-spec/SKILL.md`, and `rules/minions.mdc`. The
+orchestrator reads `minions-plan`, `minions-spec` and the rule in full at the
+start, without invoking them, to write the planning constraints. Record the
+folder, the version in `.cursor-plugin/plugin.json`, and the reference paths
+in `WORKINGHINTS.md`.
 
 Authority:
 
@@ -56,13 +60,27 @@ Authority:
   written as steps, except where the next bullet names a replacement. When
   one is not mentioned in this skill, follow it and log it in `LOG.md`.
 - This skill replaces these parts of `minions-plan`, on purpose:
-  - discovery, mocks and proposal rounds replace its explore, approaches and
-    design steps, and `grill-to-done` rounds with no question cap replace its
-    capped questions and its question-tool asks;
-  - a cold read before the critic at every size, two critic passes per spec
-    at every size, and a final review of the whole plan;
-  - the user signs off the plain-language plan, and that sign-off accepts
-    the specs it links; specs are linked, not shown, before filing;
+  - discovery, mocks, proposal rounds and the accepted outline plan replace
+    its explore, approaches and design steps, and `grill-to-done` rounds
+    with no question cap replace its capped questions and its question-tool
+    asks;
+  - its question categories are answered from the outline plan; a default
+    is taken only for a choice that changes nothing the outline delivers
+    and is cheap to reverse, and every other choice goes to the user;
+  - its shape confirmation before drafting moves to the sign-off: the user
+    accepts the steps at direction and the outline, and the Minions shape
+    and checkpoint waves at sign-off;
+  - a cold read for every spec, which also gets the spec's attachments; one
+    critic pass only for a high-risk spec; a drafter self-check of the
+    narrow critic's categories for every other spec; and a final review of
+    the whole set;
+  - its user review is replaced by the sign-off of the plan's short
+    `For you` part, which accepts the specs it links; specs are linked, not
+    shown, and the lint results, cold-reader questions and critic outcomes
+    stay in each spec's linked checks file;
+  - only the accepted mocks and the files a spec uses are attached; each
+    other mock made while planning is listed in the manifest as not
+    attached, with why;
   - filing is a separate yes through `minions-spec` at every size, and
     `minions-spec` shows each spec in full then.
 
@@ -72,28 +90,34 @@ Minions MCP calls. The orchestrator copies what subagents need from them into
 
 ## Minions live data
 
-Only the orchestrator calls Minions MCP tools, for setup and refresh, under
-the same rule that keeps external ticket sources out of subagents. The run
-makes no call that changes Minions work. Handle any Minions authentication in
-the main thread under the user's authorization rules.
+Only the orchestrator calls Minions MCP tools, under the same rule that keeps
+external ticket sources out of subagents. The run makes no call that changes
+Minions work. Handle any Minions authentication in the main thread under the
+user's authorization rules.
 
-1. Call `list_repos` and run the repo-resolving script over every open
-   workspace folder, matching checkouts to repos as `minions-plan` does.
+1. **Repos.** Call `list_repos` and run the repo-resolving script over every
+   open workspace folder, matching checkouts to repos as `minions-plan` does.
    Record each repo in play as ingested, not ingested, or without a local
    checkout. A repo the request names that `list_repos` lacks may not be
-   ingested yet; say so rather than that it does not exist.
-2. For each ingested repo, call `get_repo_setup`, `list_board_fields` and
-   `list_sprints`, and `get_repo_problems` when setup reports open problems.
-3. Write `minions-context.md` as PLAN-FILE.md's Minions context section
-   says.
+   ingested yet; say so rather than that it does not exist. For each
+   ingested repo, call `get_repo_setup`, and `get_repo_problems` when setup
+   reports open problems.
+2. **Filing data.** For each ingested repo in the accepted outline plan,
+   call `list_board_fields` and `list_sprints`.
+
+Write each result into `minions-context.md` as PLAN-FILE.md's Minions context
+section says. A value that cannot be read because of a filing blocker is
+recorded as `unavailable: <blocker>`, never guessed. Step 1 runs at the start
+and step 2 at conversion; both run again before sign-off.
 
 When the repos in play are unclear, or a repo in play has no local checkout,
 open a `Discuss/Gather Inputs` ticket before discovery; a missing checkout
-blocks discovery and drafting for that repo, because a spec may cite only
-code that was read. A repo that is not ingested, cannot dispatch, has no board
-or has blocking setup problems is a filing blocker: record it, name
+blocks discovery for that repo, because the plan may cite only code that was
+read. A repo that is not ingested, cannot dispatch, has no board or has
+blocking setup problems is a filing blocker: record it, name
 `/minions-setup-repo` where it applies, and keep planning. When later work
-brings another repo into play, repeat steps 1 to 3 for it.
+brings another repo into play, repeat step 1 for it, and step 2 once
+conversion has started.
 
 ## Run settings
 
@@ -102,54 +126,76 @@ confirms them.
 
 - **Planning settings.** Apply `orchestrated-plan`'s Planning depth is
   standard, Not implementation and Streaming settings to this run's
-  `plan-architect`, `spec-drafter`, `plan-author` and `plan-reviewer`
+  `plan-author`, `plan-reviewer`, `plan-architect` and `spec-drafter`
   tickets, with these changes: there is no publish unit; a review unit's
-  `Covers` line names the units it judges; and checkpoints record
-  `Snapshot: none (non-implementation; gitignored workspace)`.
-- **Review rounds.** These replace `orchestrated-plan`'s Review setting:
-  - Critic pass 1: the spec's drafter fixes every finding, low ones
-    included.
-  - Critic pass 2 checks those fixes and the spec as it now stands. The
-    drafter fixes blocker and major findings and records the rest, which
-    may be declined with a reason. A spec gets no third critic pass.
-  - Final review: one `plan-reviewer` review of the whole plan. Its findings
-    are fixed by each file's owner. Then one checking round: a critic check
-    pass on each spec that changed, and a `plan-reviewer` check at `senior`
-    when `plan.md` changed. Anything still open after it goes to sign-off.
-  - Send a review ticket's findings to each owner whole, as one fix request;
-    do not triage them one by one. The owner blocks on a finding that needs
-    a user decision under the shared test, changes a brief, or changes what
-    direction accepted. Settle the user decisions from one review in one
-    grouped `grill-to-done` round.
+  `Covers` line names the files it judges; checkpoints record
+  `Snapshot: none (non-implementation; gitignored workspace)`; and
+  `PERSONAS.md` says which persona has a second ticket at another level.
+- **Gates.** A stage step that waits on a checkpoint waits for a reconciled
+  `done` checkpoint. A `blocked` or `failed` one goes to Research, a
+  `grill-to-done` round or the stage that owns the change it names, and
+  the unit runs again.
+- **Minions awareness.** The first half plans without Minions shapes: no
+  tasks, features, waves, specs or dials. It meets only the planning
+  constraints in `minions-context.md`, which every unit that shapes or
+  reviews the outline plan reads.
+- **Review rounds.** These replace `orchestrated-plan`'s Review setting.
+  - A file's first review is: the outline review for `outline.md`; the
+    critic pass for a high-risk spec; the final review for every other spec
+    and for `plan.md`. A cold read is not a review.
+  - After a file's first review, its owner fixes every blocker, major and
+    minor finding, and records each low finding as dropped.
+  - After a later review or check, its owner fixes every blocker and major
+    finding, and records each other one as dropped.
+  - The outline review and the final review are each followed by one
+    checking round, a `plan-reviewer` check at `senior` of the fixes, which
+    raises only blocker or major findings. The final review checks a
+    critic pass's fixes. Anything still open after a checking round goes to
+    the next user ask as pending the user.
+  - Send a review ticket's findings to each owner whole, as one fix
+    request, saying whether it is the file's first review; do not triage
+    them one by one. The owner blocks on a finding that needs a user
+    decision under the shared test, changes a brief, or changes what the
+    user accepted. Settle the user decisions from one review in one grouped
+    `grill-to-done` round.
 - **Models question.** Apply `orchestrated-product-run`'s setting, adding
   the `--personas` flags in `PERSONAS.md`.
 - **Personas.** `PERSONAS.md` adds `plan-architect`, `spec-drafter`,
-  `spec-cold-reader` and `spec-critic`, their parallel sessions, and the
-  levels this run uses.
+  `spec-cold-reader` and `spec-critic`, their parallel sessions, the levels
+  this run uses, and its model rules.
 - **Product settings.** Apply `orchestrated-product-run`'s Minimal
   non-hacky solutions and First-party mocks and scoped mock contracts
-  settings.
+  settings. An accepted sign-off mock is also an artefact Minions builds to
+  and checks against: it becomes an attachment of the specs that use it,
+  with its accepted contract.
 - **Plan workspace.** Create it as PLAN-FILE.md's Where it lives says. It is
   not published: Jira holds the filed text.
-- **Coverage.** A spec is covered at its current revision when it has a
-  clean lint and DoD carve-out check, an applied cold read, both critic
-  passes, the final review and its checking round, and a disposition for
-  every finding, and the user has signed off the plan revision that names
-  it.
-- **Writing.** The `user-response` skill governs the user's part of the plan
-  and every ask. Spec text follows the Minions spec template and its rules,
-  and `public-docs` only where they are silent. The Filing part is engine
-  text.
+- **Coverage.** A live spec is covered at its current revision when it has:
+  a clean lint and a DoD carve-out check at that revision, with every
+  conflict fixed or pending the user; an applied cold read; for a high-risk
+  spec, a critic pass, and otherwise the drafter's self-check; the final
+  review and its checking round; a disposition for every finding (fixed,
+  dropped, declined with a reason, or pending the user); `plan.md` updated
+  from it after the final review's fixes; and the user's sign-off of the
+  plan revision that names it, with an answer recorded for everything that
+  was pending the user.
+- **Writing.** The `user-response` skill governs the outline plan's
+  `For you` part, the Minions plan's `For you` part and every ask. Spec text
+  follows the Minions spec template and its rules, and `public-docs` only
+  where they are silent. The outline plan's `For agents` part and the
+  Minions plan's Filing part are engine text.
 
 The goal is `G-001`: a signed-off Minions plan for the request exists in the
 plan workspace, ready to file except for recorded filing blockers. It is the
 run's only goal; reconciling discovery and proposal rounds records unknowns,
 non-goals and mock contracts but adds no goal. Its acceptance criteria are the
-direction acceptance and every spec covered under Coverage. Its Verification
-is `defined`: the direction and sign-off Discuss tickets resolved, every
-drafting, cold-read, critic and review ticket resolved, and each spec's last
-lint clean with no size warning. Non-goals: filing during the run,
-implementing the work, and changing project files.
+direction acceptance, the outline acceptance and every live spec covered
+under Coverage. Its Verification is `defined`: the direction, outline and
+sign-off Discuss tickets resolved; every drafting, cold-read, critic, review
+and check ticket for a live draft ID resolved, and the tickets of each
+retired draft ID cancelled with its retirement logged; and each live spec
+covered under Coverage. Non-goals: filing during the run, implementing the
+work, and changing project files.
 
 ## Stages
 
@@ -160,129 +206,153 @@ finishes when its inputs are ready and tickets allow it.
 
 1. Run step 1 of `orchestrated-run`'s Start the run, then create
    `<run-dir>/mocks/` and the plan workspace.
-2. Locate the Minions references and read the live data.
+2. Locate and read the Minions references, run step 1 of Minions live data,
+   and write the planning constraints.
 3. Run step 2 of Start the run.
-4. Set `G-001` active. Create the discovery ticket as this run's bootstrap
-   and request Research, dispatch it, record `ROSTER.md` as provisional, then
-   apply the Models question setting.
+4. Set `G-001` active. Decide, as `orchestrated-product-run`'s stage 1
+   does, whether a `locator` survey runs before discovery. Create that wave,
+   or else the discovery ticket, as this run's bootstrap and request
+   Research, dispatch it, record `ROSTER.md` as provisional, then apply the
+   Models question setting.
 
 ### 2. Discovery
 
-Run stage 1 of `orchestrated-product-run`, including its `locator` survey for
-large or unfamiliar projects, with the Discovery block from `PROMPTS.md`.
-Reconcile as that stage does.
+Run stage 1 of `orchestrated-product-run` with the Discovery block from
+`PROMPTS.md`, putting any survey tickets on its Reads. Reconcile as that
+stage does, and add the repo rules and risk signals the discovery ticket
+records to the planning constraints.
 
 ### 3. Mocks and prototypes
 
-Run stage 2 of `orchestrated-product-run` as written. A mock whose assets sit
-outside the run's project root is made self-contained before it is shown.
+Run stage 2 of `orchestrated-product-run` as written: quick wireframes for
+directional choices, and production-styled sign-off mocks where the user
+needs the exact form. A sign-off mock is made self-contained before it is
+shown, because an accepted one becomes a Minions attachment.
 
 ### 4. Direction
 
 Run stage 3 of `orchestrated-product-run` with its Proposal + Decisions
 structure, and these changes:
 
-- The proposal weighs the engineering approaches as `minions-plan` requires
-  for the size, recommends one with why, and gives each rejection's concrete
-  reason. It quotes the contract that changes as it will look. At high risk,
-  it names each affected caller with the behaviour it keeps, and each failure
-  path.
-- It gives the Minions shape in plain words: the Minions tickets and what
-  each delivers, the repo each changes, their order and which wait on others,
-  and for a feature which waves are checkpoint waves (they pause for the user
-  to review and merge before later waves build on them), with why. Unmarked
-  waves merge on their own.
-- It states the dials as facts, with the signal and path behind each, and
-  does not ask about them. A feature or linked set is large.
-- Ask each of Minions' question categories the code does not settle that
-  passes the worth-asking test, following the references' rules on cost and
-  `Adds:` labels.
+- The proposal weighs the real engineering approaches, recommends one with
+  why, and gives each rejection's concrete reason. It quotes the contract
+  that changes as it will look. Where a step meets a high-risk signal in
+  the planning constraints, it names each affected caller with the
+  behaviour it keeps, and each failure path.
+- It gives the steps in plain words: what each delivers, the repo it
+  changes, their order and which wait on others. It names a planning
+  constraint only where a step would break it.
 
 There is no stop mode. Once no product decision or `fog` entry that shapes
 the plan remains open, ask the user to accept the current proposal: the
-approach, the contract, the Minions tickets, their order and the checkpoint
-waves. That resolved acceptance is the direction acceptance. It is not
-acceptance of spec text. Drafting starts only after it, and any later change
-to what it accepted comes back to this stage first.
+approach, the contract, the steps and their order. That resolved acceptance
+is the direction acceptance. Any later change to what it accepted comes back
+to this stage first.
 
-### 5. Build-out
+### 5. Outline plan
 
-1. Create a `plan-architect` Agent Task with the Brief prompt. When it
-   checkpoints, check the wave map against what direction accepted; a
-   change to the accepted Minions tickets, order or checkpoint waves, such
-   as a split to fit a size or criteria limit, goes back to Direction first.
-2. Once the brief is accepted, create one `spec-drafter` ticket per spec
-   with the Draft spec prompt, all at once, and a `plan-author` ticket with
-   the Plan prompt.
+1. Create a `plan-author` Agent Task with the Outline prompt.
+2. When it checkpoints, create the `plan-reviewer` ticket with the Outline
+   review prompt, then run its fixes and checking round under Review rounds
+   with the Fix and Check prompts.
+3. Settle any decision the outline lists as open in one `grill-to-done`
+   round, and have the `plan-author` apply the answers.
+4. Present the outline in one `Discuss/Gather Inputs` ticket, as
+   `orchestrated-plan`'s stage 7 presents a plan: lead with the acceptance
+   request, open `outline.md` where the client allows it, and ask the user
+   to read its `For you` part. Add any blocker or major finding pending the
+   user, and say that accepting adopts the approach, the steps and their
+   order, and that conversion into Minions specs follows. That resolved
+   acceptance is the outline acceptance. Send the `plan-author` a
+   `decision` to set the outline's Status to `accepted <date>`.
+
+On changes, amend through the `plan-author`'s inbox, check the changed parts
+with the Check prompt, and present again. A change to what direction accepted
+goes back to Direction first.
+
+### 6. Conversion
+
+1. Run step 2 of Minions live data.
+2. Create a `plan-architect` Agent Task with the Brief prompt. It turns the
+   accepted outline into the Minions shape and one drafting brief per spec,
+   and records on its ticket how the map compares with the outline.
+3. When it checkpoints, reconcile that comparison; do not reread the plans
+   to make it. A split or merge of steps, the Minions shape and the
+   checkpoint waves are conversion choices that the sign-off shows. A
+   change to the approach, a contract, the behaviour a step delivers or the
+   order goes back to stage 5 as an outline change.
+4. Create one `spec-drafter` ticket per spec with the Draft spec prompt, all
+   at once, and send the open `plan-author` the Minions plan unit.
 
 - A unit blocked on a missing fact gets Research; one blocked on a decision
   gets a `grill-to-done` round, with options prepared first as
-  `grill-to-done` requires. A gap in a brief goes to the `plan-architect` as
-  an added unit, and the change to each affected drafter. Route each answer
-  back through the inbox.
+  `grill-to-done` requires. A gap in a brief goes to the `plan-architect`
+  that `PERSONAS.md` names for later brief work, and the change to each
+  affected drafter. Route each answer back through the inbox.
 - Turn a dial up when new evidence matches a signal the references list, say
   so in the next progress update, and redo the checks it controls. Turn one
   down only when the user asks.
-- When Direction accepts a changed wave map, send it to the `plan-architect`
-  as a `decision` naming the new and retired draft IDs, then open drafters
-  for the new ones. Discard late results for a retired draft ID and cancel
-  its pending units.
+- When the map changes, send it to that `plan-architect` as a `decision`
+  naming the new and retired draft IDs, then open drafters for the new ones.
+  Discard late results for a retired draft ID and cancel its pending units.
 
-### 6. Checks
+### 7. Checks
 
 Each spec goes through these in order, independently of the others:
 
-1. When its drafter checkpoints `done`, create its `spec-cold-reader` ticket
-   with the Cold read prompt.
+1. When its drafter checkpoints, create its `spec-cold-reader` ticket with
+   the Cold read prompt.
 2. Send the result to its drafter with the Cold read follow-up prompt.
-3. Create its `spec-critic` ticket with the Spec critic prompt for pass 1,
-   and send the findings to its drafter with the Fix prompt.
-4. Resume the same critic for pass 2, and send the findings to its drafter
-   with the Fix prompt, saying it is pass 2.
+3. When the spec is high risk, create its `spec-critic` ticket with the Spec
+   critic prompt, and send the findings to its drafter with the Fix prompt.
 
-When every live spec has finished pass 2, send the `plan-author` its Update
-unit, then create the `plan-reviewer` ticket with the Final review prompt.
-Run the final review's fixes and checking round under Review rounds, using
-the Fix, Check pass and Plan check prompts. The stage ends when every live
+When every live spec has finished these, send the `plan-author` its Update
+unit, then send the `plan-reviewer` the Final review prompt. When its fixes
+have checkpointed, send the `plan-author` the Update unit again for the specs
+that changed, then run the checking round. The stage ends when every live
 spec meets Coverage except sign-off.
 
-### 7. Sign-off
+### 8. Sign-off
 
-Repeat steps 2 and 3 of Minions live data. When a manifest value or filing
+Run both steps of Minions live data again. When a manifest value or filing
 blocker changed, send the Refresh prompt and wait for its checkpoint; a
-refresh that would change spec text or part one goes through Checks first.
+refresh that would change spec text or the `For you` part goes through
+Checks first.
 
 Present the current revision in one `Discuss/Gather Inputs` ticket. Lead with
 the sign-off request in the user's words, open `plan.md` where the client
-allows it, and ask them to read the `For you` part. Then give, in plain
-words:
+allows it, and ask them to read its `For you` part. Say it covers only what
+conversion added to the outline they accepted. Then give, in plain words:
 
 - each open DoD (Definition of Done) carve-out conflict in its own block: the
   spec line, the repo rule it waives, and that signing off tells the Minions
   builder to skip that work;
-- assumptions taken from questions not asked, with their cost;
-- each blocker or major finding the run declined, with the spec line, the
-  reason, and that signing off leaves it out; and each finding the user
-  accepted;
-- the files to be attached to each Minions ticket, and filing blockers;
+- each blocker or major finding pending the user or declined, with the spec
+  line, the reason, and that signing off leaves it out;
+- the checkpoint waves, and that every other wave merges into the feature
+  branch on its own, which signing off approves; the feature's own
+  auto-merge stays off unless the user asked for it;
 - a link to each spec by its full path, and that signing off accepts them as
   the text Minions builds from, while filing still shows each spec and asks
   for its own yes.
 
-The basis is whether the outcome, the approach, the Minions tickets, their
-order and the reasons are what the user wants. Do not use a structured form.
-Change nothing in the plan while the ask is open; when a change is needed,
-withdraw the ask first. A change to what direction accepted goes back to
-Direction; other changes go through Checks; then present the new revision.
+The basis is whether the Minions tickets deliver the accepted outline, and
+whether the checkpoint waves pause where the user wants to review. Do not
+use a structured form. Change nothing in the plan while the ask is open; when
+a change is needed, withdraw the ask first. A change to the outline goes back
+to stage 5; other changes go through Checks; then present the new revision.
+When the user signs off, have each owner record the user's answer on every
+item that was pending the user.
 
-### 8. Complete
+### 9. Complete
 
 Send `closing` to every open streaming ticket and reconcile each to
-`resolved`. Set the banner's Status to `signed off <date>`, then complete
-under the `orchestrated-run` completion rules. The completion message opens
-with `**This orchestrated run is complete.**`, then gives the plan's path,
-what the Minions tickets deliver, the decisions and assumptions, and any
-filing blocker.
+`resolved`. Set the banner's Signed off line to the revision and date, and
+its Status to `signed off <date>`, then complete under the `orchestrated-run`
+completion rules. The completion message opens with
+`**This orchestrated run is complete.**`, then gives the paths of the outline
+and the plan, what the Minions tickets deliver, the decisions and
+assumptions, and any filing blocker.
 
 End with one filing offer: Minions will get the listed tickets, and filing
 shows each spec and the resolved branches, fields and sprint for a final yes.
@@ -294,12 +364,13 @@ section. To file later, the user can ask: `File the Minions plan at
 ## Changes after completion
 
 When the user asks to change a completed plan, before or during filing, file
-nothing more. Register the run again, set `G-001` active and the banner's
-Status to `draft`, and open new tickets for the owners of what changes, with
-the earlier tickets on Reads; this is an exception to `orchestrated-plan`'s
-one-ticket rule, because the earlier tickets are closed. Take the change
-through the stages it needs and sign off again. A Minions ticket already
-filed changes only through Minions, with its own consent.
+nothing more. Register the run again, set `G-001` active, the banner's Status
+to `draft` and its Signed off line to `none`, and open new tickets for the
+owners of what changes, with the earlier tickets on Reads; this is an
+exception to `orchestrated-plan`'s one-ticket rule, because the earlier
+tickets are closed. Take the change through the stages it needs, from the
+outline when it changes what the outline says, and sign off again. A Minions
+ticket already filed changes only through Minions, with its own consent.
 
 ## Recovery
 
@@ -309,18 +380,25 @@ items and any presented ask before sending or presenting anything again. The
 stage is the earliest one whose evidence is missing:
 
 - start: the plugin folder or version is not recorded, the plan workspace or
-  `ROSTER.md` is missing, or `minions-context.md` lacks a repo in play;
-- discovery: the discovery ticket, or a survey it waits on, is not resolved;
+  `ROSTER.md` is missing, or `minions-context.md` lacks the planning
+  constraints or a repo in play;
+- discovery: the discovery ticket, or a survey it waits on, has no `done`
+  checkpoint;
 - mocks: a mock the next round relies on has no `done` checkpoint;
 - direction: a shaping decision or `fog` entry is open in `UNKNOWNS.md`, or
-  no resolved Discuss ticket accepts the current approach, contract, Minions
-  tickets, order and checkpoint waves;
-- build-out: `brief.md` has no accepted wave map, or a live draft ID has no
-  spec or no clean lint at its current revision;
-- checks: per spec, the first of cold read, critic pass 1, critic pass 2 or
-  the final review and its checking round that has not finished, or a size
-  warning;
-- sign-off: live data was not refreshed after the last change, or no
-  resolved Discuss ticket signs off the current revision;
+  no resolved Discuss ticket accepts the current approach, contract, steps
+  and order;
+- outline: `outline.md` is missing, its review or checking round has not
+  finished, a decision it lists is open, or no resolved Discuss ticket
+  accepts it since its last change;
+- conversion: a filing-data value for a repo in the outline is neither read
+  nor recorded unavailable, the `plan-architect` has no `done` checkpoint
+  with a comparison for the accepted outline revision, or a live draft ID
+  has no spec, no `plan.md` entry, or no clean lint at its current revision;
+- checks: a live spec lacks any Coverage evidence short of sign-off, in the
+  order Coverage lists it;
+- sign-off: live data was not refreshed after the last change, no resolved
+  Discuss ticket signs off the current revision, or an item pending the user
+  has no recorded answer;
 - complete: a streaming ticket is not resolved, the banner is not signed off,
   or the completion message has not been sent.
