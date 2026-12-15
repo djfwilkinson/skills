@@ -1270,7 +1270,7 @@ The explicit boundary declared on every mock under `<run-dir>/mocks/` and record
 
 ### Orchestrated Minions run
 
-User-invoked library skill (`orchestrated-minions-run`) that runs one orchestrated run to plan work for the Minions pipeline, in two halves. First it plans the work as an ordinary engineering plan: discovery, mocks and proposal rounds settle the direction, and a reviewed outline plan the user accepts sets out the steps, meeting only Minions' planning constraints. Then a plan architect converts the outline into Minions tickets and one drafting brief per spec, spec drafters write the specs in parallel, and each spec gets Minions' lint, a DoD carve-out check and a cold read, plus one spec critic pass when it is high risk or the drafter's self-check otherwise, before one final plan-reviewer review of the whole set. The user signs off a short Minions plan covering what conversion added, which accepts the specs it links. It replaces `minions-plan`'s planning process but not its requirements, which it reads from the installed plugin at run time. It files nothing during the run; at completion it makes the filing offer.
+User-invoked library skill (`orchestrated-minions-run`) that runs one orchestrated run to plan work for the Minions pipeline, in two halves. First it plans the work as an ordinary engineering plan: discovery, mocks and proposal rounds settle the build edge and the direction, with the rest of the request on a later list, and a reviewed outline plan the user accepts sets out the steps, meeting only Minions' planning constraints. Then a plan architect converts the outline into Minions tickets and one drafting brief per spec, spec drafters write the specs in parallel, and each spec gets Minions' lint, a DoD carve-out check and a cold read, plus one spec critic pass when it is high risk or the drafter's self-check otherwise, before one final plan-reviewer review of the whole set. The user signs off a short Minions plan covering what conversion added, which accepts the specs it links. It replaces `minions-plan`'s planning process but not its requirements, which it reads from the installed plugin at run time. It files nothing during the run; at completion it makes the filing offer.
 
 Related:
 - outline plan
@@ -1297,7 +1297,7 @@ Related:
 
 ### Direction acceptance
 
-The user's acceptance, in an orchestrated Minions run, of the approach, the contract that changes, and the steps and their order, before the outline plan is written. It is not acceptance of the outline or of spec text.
+The user's acceptance, in an orchestrated Minions run, of the build edge and the later list, the approach, the contract that changes, and the steps and their order, before the outline plan is written. It is not acceptance of the outline or of spec text.
 
 ### Outline plan
 
@@ -1305,11 +1305,35 @@ The `outline.md` an orchestrated Minions run writes after direction acceptance, 
 
 ### Outline acceptance
 
-The user's acceptance, in an orchestrated Minions run, of the reviewed outline plan's `For you` part: the approach, the steps and their order. Conversion into Minions specs starts only after it, and a later change to the approach, a step's behaviour or the order comes back to it.
+The user's acceptance, in an orchestrated Minions run, of the reviewed outline plan's `For you` part: the build edge and the later list, the approach, the steps and their order. Conversion into Minions specs starts only after it, and a later change to the approach, a step's behaviour or the order comes back to it.
 
 ### Planning constraints
 
-The section of an orchestrated Minions run's `minions-context.md` listing what the outline plan must meet so that conversion is translation rather than replanning: one repo per step, each step merging on its own, testable acceptance criteria, Minions' high-risk signals and what each requires, each repo's hard caps and Minions' spec size limits, each repo's Definition of Done items, and the attachment rules. It never includes the size and risk dials.
+The section of an orchestrated Minions run's `minions-context.md` listing what the outline plan must meet so that conversion is translation rather than replanning: one repo per step, each step merging on its own, testable acceptance criteria, Minions' high-risk signals and what each requires, each repo's hard caps and Minions' spec size limits, each repo's Definition of Done items, and the attachment rules. It opens with the step budget, and never includes the size and risk dials.
+
+### Build edge
+
+Where an orchestrated Minions run's work stops: the smallest piece that gives a working, tested, useful result for the user's outcome, without hacks and with nothing no test exercises, plus a real caller when the repo forbids code with no caller. The user sets it at the start of Direction from two or three nested options. The run still understands widely; only what it builds stays narrow.
+
+Related:
+- later list
+- step budget
+
+Avoid:
+- treating examples in a request as deliverables before the user puts them inside the edge
+- framing a narrower edge as cutting scope creep; frame it as a trade-off in scope and engineering uncertainty the user controls
+
+### Later list
+
+The parts of a request, and the worthwhile extras, that sit outside an orchestrated Minions run's build edge: `E1`, `E2`, each marked asked for or extra, with what it would deliver, what it would add now and what would bring it back. It replaces orchestrated-product-run's optional extras in that run, keeps their `+E<n>` replies, and is recorded in `NONGOALS.md` and listed at completion. Definition of Done items and the criteria a high-risk signal requires never go on it.
+
+### Step budget
+
+The size limit on each step of an orchestrated Minions run's outline plan: one behaviour, three to six acceptance criteria and at most eight without a recorded reason, a closed list of about five non-test files in one module, nothing speculative, and a floor of a step that still lands and is tested on its own. It is this run's own rule, kept small for literal builder agents, and sits beneath any repo cap.
+
+### Spec budget
+
+The step budget applied to one Minions spec, plus an Implementation outline of five steps or fewer and a target of about 12,000 characters, with 15,000 a reason to split. The `Size:` dial stays as Minions sets it; the spec budget is the limit a drafter writes to.
 
 ### Plan sign-off
 
@@ -1328,7 +1352,7 @@ A Minions plan's `R<n>`, raised on every change to its `For you` part or a manif
 
 ### Drafting brief
 
-One spec's section of a Minions plan's `brief.md`, written by the plan architect from the accepted outline plan: its scope, the acceptance criteria it owns, the shared contracts it pins, the paths to open, the decisions that apply and what it must not do, so its spec drafter can write it without the other specs.
+One spec's section of a Minions plan's `brief.md`, written by the plan architect from the accepted outline plan: its scope, the acceptance criteria it owns, the shared contracts it pins, the closed list of files it changes, the paths to open, the decisions that apply, a do-not-change list and its Out of Scope lines, so its spec drafter can write it without the other specs.
 
 ### Plan architect
 

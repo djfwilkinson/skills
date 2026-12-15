@@ -45,8 +45,33 @@ Status, Signed off and Filed lines.
    subagents may read (never `minions-spec` or the rule), the lint script
    path, and when each part of the live data was read.
 2. **Planning constraints.** What the outline must meet so that conversion
-   is translation rather than replanning, each in the words of the
+   is translation rather than replanning. The step budget comes first, as
+   this run's own rule; every other constraint is in the words of the
    reference or repo rule it came from, with its path:
+   - the step budget, so each step can become one small spec that a
+     literal builder finishes without improvising:
+     - one behaviour per step: its outcome is one sentence that does not
+       join two independent behaviours with "and"; a behaviour keeps its
+       own failure paths and tests;
+     - aim for three to six acceptance criteria, counting criteria for
+       behaviour kept, failure paths and risk signals; seven or eight is
+       fine; above eight, split the step or record why the behaviour cannot
+       be split; fewer than three is fine when the step meets the floor;
+       never add a criterion to reach a count; a lower repo cap wins;
+     - a closed list of the files it changes, including its test files and
+       the files its Definition of Done items need, with about five other
+       files in one module; a second unrelated module, or a change to a
+       contract file another module already reads, is a reason to split; a
+       new contract stays with the first behaviour that uses it; a file
+       the step creates is marked `(new)`, and when its folder does not
+       exist yet the step says so, because the Minions spec lint accepts
+       a `(new)` path only in an existing folder;
+     - nothing speculative: no symbol, setting, flag, parameter, column or
+       branch that no criterion exercises, and a seam only where the repo
+       already uses that pattern;
+     - a floor: each step still merges on its own, leaves its repo building
+       with its tests passing, and delivers a behaviour a test observes, so
+       no step is empty scaffolding;
    - each step changes one repo; steps in different repos become separate
      Minions tickets that wait on each other;
    - each step merges on its own and leaves its repo building with its
@@ -89,19 +114,25 @@ Status, Signed off and Filed lines.
 
 - **Banner.** Status is `draft | accepted <date>`, and there is no Plan home
   line.
-- **Part one.** Step IDs are `S1`, `S2`. What happens next says the accepted
+- **Part one.** Step IDs are `S1`, `S2`. Section 1 ends with
+  **Where this stops** instead of what is out of scope: the edge, then the
+  later list, each item with what it would deliver, what it would add now,
+  and the reply that brings it back. What happens next says the accepted
   outline is converted into Minions tickets, which the user signs off
   before anything is filed.
 - **Part two, Steps.** Each step also gives: its repo; its acceptance
   criteria, `S<n>.<k>`, one line each, observable and checkable by an
   automated test, including the ones the planning constraints add; the test
   approach, naming the suite and file to extend from discovery's test
-  conventions; and the repo's Definition of Done items that apply. Changes
-  name paths and what changes in each, not code.
+  conventions; the repo's Definition of Done items that apply; and a
+  **Leaves alone** line naming the nearby files, modules and later-list
+  items it must not touch. Changes are the closed list of files the step
+  changes, with what changes in each, not code.
 - **Part two, section 10.** Replace For the implementing run with
   **Minions constraints**: for each step, its repo, its acceptance criteria
-  count against any repo cap, the high-risk signals that apply and the
-  criteria they add, and how it meets each planning constraint. A step that
+  count and files against the step budget and any repo cap, the high-risk
+  signals that apply and the criteria they add, and how it meets each
+  planning constraint. A step that
   cannot meet a constraint is listed with why and what the user accepted;
   a hard cap or Jira's limit cannot be accepted away, so such a step is
   split.
@@ -109,9 +140,11 @@ Status, Signed off and Filed lines.
   with For the implementing run by one that matches it with the conversion
   and sign-off this skill runs. Add: every step meets the planning
   constraints or is listed under Minions constraints with what the user
-  accepted; every accepted mock's Binding appears in the acceptance criteria
-  of the steps that use it; and the outline names no Minions shape (task,
-  feature, wave, spec, dial).
+  accepted; every step fits the step budget or records why not; no step
+  delivers a later-list item, and no criterion exists only to serve one;
+  every accepted mock's Binding appears in the acceptance criteria of the
+  steps that use it; and the outline names no Minions shape (task, feature,
+  wave, spec, dial).
 
 ## Draft IDs and spec files
 
@@ -133,6 +166,25 @@ linked set. They never appear in spec text and are never reused.
 - When a draft ID is retired, its spec and checks files are deleted, and the
   plan's Revisions list records it.
 
+## Spec budget
+
+Each spec meets the step budget, with an Implementation outline of five
+steps or fewer, and aims for about 12,000 characters. Above 15,000 is a
+reason to split or narrow it, well before the lint's 28,000 warning. Never
+fit a spec under a limit by compressing it: do not fold a separate behaviour
+into another criterion's examples. Variants of one behaviour stay as extra
+`Example:` lines under its criterion, as the spec template says.
+
+The `Size:` line stays as `minions-plan` sets it, so every spec in a feature
+or linked set says large. That is Minions' label for the work, not a size
+to write to; the spec budget is the limit.
+
+More than about six waves in one feature, or more than three tickets in a
+linked set, suggests the edge is wide. Direction shows the same sign in
+outline terms: more than about six steps in one repo, or more than three
+repos. When splits push the map past it, the architect flags it rather than
+packing waves fuller, and `plan.md` shows it under what conversion changed.
+
 ## Brief
 
 `brief.md` holds, in order:
@@ -140,9 +192,10 @@ linked set. They never appear in spec text and are never reused.
 1. **Minions shape.** Task, chain, feature or linked set, with why, under
    `minions-plan`'s shape rules.
 2. **Map.** Each draft ID in filing order with its title, repo, the outline
-   steps and acceptance criteria it delivers by ID, size, risk with the
-   signal and path behind it, whether it is a checkpoint wave and why, and
-   its dependencies. Then each split or merge of outline steps, with why,
+   steps and acceptance criteria it delivers by ID, its criteria and file
+   counts against the spec budget, size, risk with the signal and path
+   behind it, whether it is a checkpoint wave and why, and its
+   dependencies. Then each split or merge of outline steps, with why,
    and each acceptance criterion the spec template's rules add, with the
    spec that owns it.
 3. **Shared contracts.** Each schema, signature, payload, setting name or
@@ -150,20 +203,27 @@ linked set. They never appear in spec text and are never reused.
    Interfaces and data gives it, with the specs that use it.
 4. **Minions questions.** For each question category in `minions-plan`'s
    ask rules: the outline section or decision that settles it, or the
-   default taken with its cost and an `Adds:` label where the rules require
-   one, and the briefs it reaches. A default is only for a choice that
-   changes nothing the outline delivers and is cheap to reverse.
+   default taken with its cost, and the briefs it reaches. A default is
+   only for a choice that changes nothing the outline delivers and is cheap
+   to reverse; an answer that needs an `Adds:` label adds behaviour, so it
+   is not a default: the architect blocks and names it.
 5. **Attachments.** Each file in `files/`, where it came from, where it goes
    (a task, the wave whose spec uses it, or the feature's epic when several
    waves do), and for a mock its contract as the user accepted it:
    `Fidelity`, `Binding`, `Context only` and `Overrides`. Then each mock made
    while planning that is not attached, with why.
-6. **One drafting brief per spec.** Its scope and what it must not do; the
-   acceptance criteria it owns, by outline ID; the shared contracts it pins;
-   what earlier specs give it and what later specs take from it; the paths
-   to open, from its outline steps' Reads and Changes; the decisions,
+6. **One drafting brief per spec.** Its scope; the acceptance criteria it
+   owns, by outline ID; the shared contracts it pins; what earlier specs
+   give it and what later specs take from it, named by title only; the
+   files it changes, as a closed list including test and Definition of
+   Done files, and the paths to read for context, listed separately, both
+   from its outline steps; a **Do not change** list of the nearby files
+   and modules, and the areas of other waves, never naming a file on its
+   own closed list; the decisions,
    assumptions and mock Binding that apply; its Definition of Done items;
-   its attachments; and its Out of Scope lines.
+   its attachments; and its Out of Scope lines, naming the later-list items
+   and sibling waves a builder could reach for, as behaviours or files and
+   never as Definition of Done items.
 
 ## Revisions
 
@@ -223,7 +283,10 @@ links the outline rather than repeating it.
    to review and merge before later waves build on them) and why each sits
    where it does, and say that every other wave merges on its own.
 3. **What conversion changed or assumed.** Each split or merge of outline
-   steps with why; each acceptance criterion Minions' rules added; each
+   steps with why, including each split made to keep a spec within its
+   budget, and whether splits pushed the map past the spec budget's count
+   signal; each file added to an outline step's Changes during
+   conversion; each acceptance criterion Minions' rules added; each
    Minions question answered by a default, with its cost.
 4. **Before you sign off.** Each open DoD carve-out conflict, each open or
    declined blocker or major finding, the files attached to each ticket,
@@ -320,6 +383,14 @@ These apply to the Minions plan and its specs.
 - Each spec's Dependencies section matches its manifest entry.
 - Each spec's size and risk lines match its manifest entry, and every spec in
   a feature or linked set is large.
+- Every spec meets the spec budget, or the brief's map records why not.
+- No spec implements, requires or tests a later-list item; naming one
+  under Out of Scope is expected. No two specs change the same behaviour.
+- Each spec's closed file list matches its brief. The briefs' closed lists
+  for an outline step together match that step's Changes, with no file
+  outside them.
+- Each spec's Out of Scope and do-not-change lines match its brief, and none
+  waives a Definition of Done item that applies.
 - Every outline decision and accepted assumption, and every Minions default
   in the brief, appears in each spec it affects.
 - Every accepted mock's Binding is carried into acceptance criteria of the

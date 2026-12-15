@@ -137,8 +137,38 @@ confirms them.
   the unit runs again.
 - **Minions awareness.** The first half plans without Minions shapes: no
   tasks, features, waves, specs or dials. It meets only the planning
-  constraints in `minions-context.md`, which every unit that shapes or
-  reviews the outline plan reads.
+  constraints in `minions-context.md`, including the step budget, which
+  every unit that shapes or reviews the outline plan reads.
+- **Scope edges.** These replace `orchestrated-product-run`'s end-to-end
+  minimal-complete baseline and its optional extras for this run.
+  - The run understands widely and builds narrowly. A decision is settled
+    now only when a different answer changes something built now. A fact
+    later work will need is recorded, but builds nothing. Everything else
+    waits on the build edge.
+  - The build edge is where this work stops: the smallest piece that gives
+    a working, tested, useful result for the user's outcome, without hacks
+    and with nothing no test exercises. When the repo's Definition of Done
+    or reject criteria forbid code with no caller, the edge includes a real
+    caller. Examples in a request show intent; they are not deliverables
+    until the user puts them inside the edge.
+  - The later list holds each part of the request, and each worthwhile
+    extra, outside the edge: `E1`, `E2`, marked asked for or extra, each
+    with what it would deliver, the scope and engineering uncertainty it
+    would add now, and what would make it worth bringing back. It is
+    recorded in `NONGOALS.md`, and its questions are `parked` with that
+    trigger. The user pulls an item back with `+E<n>`.
+  - Definition of Done items that apply, and the criteria a high-risk signal
+    requires, are never moved to the later list.
+  - Frame every edge positively, as a trade-off the user controls, in this
+    shape: "Doing X now adds about N steps and open questions about Y. We
+    could set our edges at Z and keep X on the later list. Where would you
+    like the edge?" Never call work scope creep, unnecessary, bloat or too
+    big, or tell the user they do not need it.
+  - Ask about the edge once, at the start of Direction, and skip it when
+    the request is already one small, bounded change. Raise it again only
+    when new evidence adds a step or an open question to what is built
+    now. Once the user sets an edge or pulls an item back, do not push back
+    on it; keep its steps small instead.
 - **Review rounds.** These replace `orchestrated-plan`'s Review setting.
   - A file's first review is: the outline review for `outline.md`; the
     critic pass for a high-risk spec; the final review for every other spec
@@ -219,21 +249,40 @@ finishes when its inputs are ready and tickets allow it.
 
 Run stage 1 of `orchestrated-product-run` with the Discovery block from
 `PROMPTS.md`, putting any survey tickets on its Reads. Reconcile as that
-stage does, and add the repo rules and risk signals the discovery ticket
-records to the planning constraints.
+stage does, record the later list in `NONGOALS.md` as a draft until
+Direction accepts it, and add the repo rules and risk signals the discovery
+ticket records to the planning constraints.
 
 ### 3. Mocks and prototypes
 
-Run stage 2 of `orchestrated-product-run` as written: quick wireframes for
-directional choices, and production-styled sign-off mocks where the user
-needs the exact form. A sign-off mock is made self-contained before it is
-shown, because an accepted one becomes a Minions attachment.
+Run stage 2 of `orchestrated-product-run` with these changes. Before the
+edge is set, make a quick wireframe only when seeing a flow is needed to
+choose the edge or a decision that is settled now. Make production-styled
+sign-off mocks only after the edge is set, and only for what it builds; a
+later-list item appears in a mock only as `Context only`. Work with no
+interface to show needs no mock. A sign-off mock is made self-contained
+before it is shown, because an accepted one becomes a Minions attachment.
 
 ### 4. Direction
 
 Run stage 3 of `orchestrated-product-run` with its Proposal + Decisions
 structure, and these changes:
 
+- Unless Scope edges skips it, the first round leads with the edge: two or
+  three nested places to stop, from the smallest useful one up, each with
+  what the user can do when it lands, its rough number of steps, the open
+  questions it brings, and what stays on the later list. Say when an
+  option has more than about six steps in one repo or changes more than
+  three repos, as a sign its edge is wide. Recommend the
+  smallest edge that meets the repo's Definition of Done and reject
+  criteria. Then ask only the decisions settled now at that edge; the
+  questions of a wider edge wait on the edge decision. The later list
+  replaces the optional extras, with the same `+E<n>` replies.
+- When the user picks a wider edge or pulls an item back, move that work
+  from the later list into the edge in `NONGOALS.md`, reopen its parked
+  questions, and send Research for any steps, contract, risks, tests or
+  repo rules discovery did not cover for it, before asking for acceptance.
+  Do not repeat discovery for unchanged work.
 - The proposal weighs the real engineering approaches, recommends one with
   why, and gives each rejection's concrete reason. It quotes the contract
   that changes as it will look. Where a step meets a high-risk signal in
@@ -244,9 +293,10 @@ structure, and these changes:
   constraint only where a step would break it.
 
 There is no stop mode. Once no product decision or `fog` entry that shapes
-the plan remains open, ask the user to accept the current proposal: the
-approach, the contract, the steps and their order. That resolved acceptance
-is the direction acceptance. Any later change to what it accepted comes back
+what is built now remains open, ask the user to accept the current
+proposal: the edge and the later list, the approach, the contract, the
+steps and their order. An open question about a later-list item does not
+hold it up. That resolved acceptance is the direction acceptance. Any later change to what it accepted comes back
 to this stage first.
 
 ### 5. Outline plan
@@ -261,8 +311,9 @@ to this stage first.
    `orchestrated-plan`'s stage 7 presents a plan: lead with the acceptance
    request, open `outline.md` where the client allows it, and ask the user
    to read its `For you` part. Add any blocker or major finding pending the
-   user, and say that accepting adopts the approach, the steps and their
-   order, and that conversion into Minions specs follows. That resolved
+   user, and say that accepting adopts the edge and the later list, the
+   approach, the steps and their order, and that conversion into Minions
+   specs follows. That resolved
    acceptance is the outline acceptance. Send the `plan-author` a
    `decision` to set the outline's Status to `accepted <date>`.
 
@@ -280,7 +331,10 @@ goes back to Direction first.
    to make it. A split or merge of steps, the Minions shape and the
    checkpoint waves are conversion choices that the sign-off shows. A
    change to the approach, a contract, the behaviour a step delivers or the
-   order goes back to stage 5 as an outline change.
+   order goes back to stage 5 as an outline change. When the architect
+   flags that splits pushed the map past the spec budget's count signal,
+   `plan.md` shows it under what conversion changed; do not ask about the
+   edge again.
 4. Create one `spec-drafter` ticket per spec with the Draft spec prompt, all
    at once, and send the open `plan-author` the Minions plan unit.
 
@@ -288,7 +342,14 @@ goes back to Direction first.
   gets a `grill-to-done` round, with options prepared first as
   `grill-to-done` requires. A gap in a brief goes to the `plan-architect`
   that `PERSONAS.md` names for later brief work, and the change to each
-  affected drafter. Route each answer back through the inbox.
+  affected drafter. A file a criterion needs that its outline step's
+  Changes lack is an outline gap: the `plan-author` adds it to the step
+  and records it under the outline's Revisions line as a file-list
+  addition, the architect adds it to the brief, `plan.md` lists it under
+  what conversion changed, and the final review checks it. It goes back to
+  stage 5 only when it changes the approach, a contract, a step's behaviour
+  or the order. Route each answer
+  back through the inbox.
 - Turn a dial up when new evidence matches a signal the references list, say
   so in the next progress update, and redo the checks it controls. Turn one
   down only when the user asks.
@@ -322,13 +383,15 @@ Checks first.
 Present the current revision in one `Discuss/Gather Inputs` ticket. Lead with
 the sign-off request in the user's words, open `plan.md` where the client
 allows it, and ask them to read its `For you` part. Say it covers only what
-conversion added to the outline they accepted. Then give, in plain words:
+conversion added to the outline they accepted; the edge is not asked about
+again. Then give, in plain words:
 
 - each open DoD (Definition of Done) carve-out conflict in its own block: the
   spec line, the repo rule it waives, and that signing off tells the Minions
   builder to skip that work;
 - each blocker or major finding pending the user or declined, with the spec
-  line, the reason, and that signing off leaves it out;
+  line, the reason in plain words (never a critic category label), and
+  that signing off leaves it out;
 - the checkpoint waves, and that every other wave merges into the feature
   branch on its own, which signing off approves; the feature's own
   auto-merge stays off unless the user asked for it;
@@ -352,7 +415,8 @@ its Status to `signed off <date>`, then complete under the `orchestrated-run`
 completion rules. The completion message opens with
 `**This orchestrated run is complete.**`, then gives the paths of the outline
 and the plan, what the Minions tickets deliver, the decisions and
-assumptions, and any filing blocker.
+assumptions, any filing blocker, and the later list, with the reply that
+starts a new run for any item.
 
 End with one filing offer: Minions will get the listed tickets, and filing
 shows each spec and the resolved branches, fields and sprint for a final yes.
@@ -385,12 +449,13 @@ stage is the earliest one whose evidence is missing:
 - discovery: the discovery ticket, or a survey it waits on, has no `done`
   checkpoint;
 - mocks: a mock the next round relies on has no `done` checkpoint;
-- direction: a shaping decision or `fog` entry is open in `UNKNOWNS.md`, or
-  no resolved Discuss ticket accepts the current approach, contract, steps
-  and order;
+- direction: a decision or `fog` entry that shapes what is built now is
+  open in `UNKNOWNS.md`, the later list (or `later list: none`) is not in
+  `NONGOALS.md`, or no resolved Discuss ticket accepts the current edge and
+  later list, approach, contract, steps and order;
 - outline: `outline.md` is missing, its review or checking round has not
   finished, a decision it lists is open, or no resolved Discuss ticket
-  accepts it since its last change;
+  accepts it since its last change other than a file-list addition;
 - conversion: a filing-data value for a repo in the outline is neither read
   nor recorded unavailable, the `plan-architect` has no `done` checkpoint
   with a comparison for the accepted outline revision, or a live draft ID

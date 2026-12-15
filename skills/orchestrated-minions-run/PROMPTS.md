@@ -30,12 +30,15 @@ explore and ask rules and the critic are the files of those kinds that
 from `minions-context.md` in the Objective as a command to run. "The
 direction" means the Direction decisions and acceptance recorded in
 `WORKINGHINTS.md` and the Discuss tickets that settled them. "The outline"
-means `outline.md` at the revision the outline acceptance accepted.
+means `outline.md` at the revision the outline acceptance accepted, plus
+any file-list additions its Revisions line records.
 
 ## Discovery (product-partner, Research)
 
 Copy the Problem discovery block from `orchestrated-product-run`'s
-`PROMPTS.md` without its Draft implementation slices heading, then this
+`PROMPTS.md` without its Wholesale product proposal, Optional extras and
+refactors, and Draft implementation slices headings, and with "choose where
+this work stops" for "approve a wholesale product proposal", then this
 block. Reads add `minions-context.md` and each target checkout. When
 `locator` surveys run first, add `MINIONS.md`, the rules and skills it binds,
 and the tests of the project modules to change to their topics.
@@ -43,11 +46,40 @@ and the tests of the project modules to change to their topics.
 ```text
 Planning extension. This run writes an engineering plan that will later be
 converted into tickets for an automated build pipeline. Plan the work
-normally; meet the planning constraints in minions-context.md, and do not
-group the work into pipeline tickets. Record every path you read, grouped by
-the step it informs, and the branch and commit you read each checkout at.
+normally; meet the planning constraints in minions-context.md, including
+the step budget, and do not group the work into pipeline tickets. Record
+every path you read, grouped by the step it informs, and the branch and
+commit you read each checkout at.
+
+Understand widely and build narrowly. Read enough to settle every choice
+the work depends on, such as a provider or a contract, but propose
+building only the smallest piece that gives a working, tested, useful
+result. Treat examples in the request as intent, not as deliverables.
+
+Under Known unknowns, mark a decision settle now only when its answer
+changes what is built at the recommended edge; a decision that matters
+only for a later-list item waits on the edge decision.
 
 Also record on the ticket, with these headings:
+- Understand now: facts later work will need, recorded so it is not
+  blocked, which build nothing now.
+- Edge options: two or three nested places to stop, from the smallest
+  useful one up, or one edge when the request is already one small,
+  bounded change, saying so. For each: what the user can do when it lands, its rough
+  number of steps, the open questions it brings, and what stays on the
+  later list. Recommend the smallest edge that meets the repo's Definition
+  of Done and reject criteria; if those reject code with no caller, the
+  edge includes a real caller, and otherwise an entry point a test
+  exercises is enough.
+- Later list: each part of the request, and each worthwhile extra, outside
+  the recommended edge, marked asked for or extra, with what it would
+  deliver, the scope and engineering uncertainty it would add now, what
+  it depends on, and what would make it worth bringing back. Include a
+  design-system suggestion here, as an extra, only when the project lacks
+  one and this work would clearly benefit.
+- Assumptions: what the recommended edge assumes, with the cost of
+  reversing each. A large refactor where a smaller change would be a hack
+  goes inside the edge, with evidence of why the smaller change fails.
 - Repo rules: for each repo, the Definition of Done items and Plan
   Reviewer reject criteria that apply, from MINIONS.md or an equivalent
   committed repo agent DoD, any hard cap on a spec's size or acceptance
@@ -64,10 +96,10 @@ Also record on the ticket, with these headings:
   constraints that applies, with path:line, and what it requires: each
   affected caller with the behaviour it keeps, and each failure path the
   code can hit.
-- Draft steps: the steps the work needs under the planning constraints, each
-  with its repo, what it delivers, its order and dependencies, and a rough
-  count of its acceptance criteria, including those its risk signals
-  require, against any repo cap.
+- Draft steps: the steps the recommended edge needs, each sized to the step
+  budget, with its repo, what it delivers, its order and dependencies, its
+  likely files, and a rough count of its acceptance criteria, including
+  those its risk signals require.
 ```
 
 ## Outline (plan-author, Agent Task)
@@ -93,11 +125,13 @@ it is explained, and each step with the reason it sits where it does. Write
 the agents' part so an implementer can follow it without the first part or
 any conversation. Cite evidence as path:line.
 
-Make every step meet the planning constraints in minions-context.md, and
-size it so its acceptance criteria fit any repo cap there. Give each step
-the criteria its high-risk signals require, and write each acceptance
-criterion so an automated test could check it. Do not group steps
-into pipeline tickets or name tasks, features, waves, specs or dials.
+Make every step meet the planning constraints in minions-context.md and fit
+the step budget there. Give each step the criteria its high-risk signals
+require, write each acceptance criterion so an automated test could check
+it, and name what each step leaves alone. Build only what the accepted
+edge holds: put nothing from the later list in a step, and add no setting,
+seam or option no criterion exercises. Do not group steps into pipeline
+tickets or name tasks, features, waves, specs or dials.
 
 Copy no product decision the settled tickets do not record. Where one is
 open, list it under Decisions with options, and finish the rest. Put every
@@ -122,10 +156,15 @@ unit the `user-response` skill file.
 In the correctness unit, also check each step against the planning
 constraints in minions-context.md: its repo, that it merges on its own, that
 each acceptance criterion could be checked by an automated test, that it
-has the criteria each high-risk signal that applies requires, and its
-criteria count against any repo cap. Give each finding a severity of blocker,
-major, minor or low, and mark a finding that would add behaviour the user
-did not accept.
+has the criteria each high-risk signal that applies requires, and that it
+fits the step budget. Record any behaviour, setting or generality beyond
+the accepted edge as a major finding; its fix removes it, so it needs no
+user decision. Do not argue for widening the edge: a finding that would
+need work beyond it is raised only when correctness or a Definition of Done
+item needs it. In the reader-test unit, also flag wording in the user's
+part that frames the edge or the later list negatively, such as calling
+work scope creep, unnecessary or bloat. Give each finding a severity of
+blocker, major, minor or low.
 ```
 
 ## Fix (any file owner, fix request)
@@ -148,9 +187,10 @@ spec's checks file, or in the Revisions list of outline.md or plan.md.
 
 ## Check (plan-reviewer at senior, Adversarial Review)
 
-Sent once after each review's fixes. Reads: the review ticket, the files
-that changed since it, `minions-context.md`, and the `user-response` skill
-file when a `For you` part changed.
+Sent once after each review's fixes. Include the section `Spec budget` of
+`PLAN-FILE.md` when a spec or `plan.md` changed. Reads: the review ticket,
+the files that changed since it, `minions-context.md`, and the
+`user-response` skill file when a `For you` part changed.
 
 ```text
 This unit checks the fixes since the review on Reads: that each finding
@@ -163,7 +203,8 @@ rest again. Raise only blocker or major findings, in the review's form.
 ## Brief (plan-architect, Agent Task)
 
 Include the sections `Where it lives`, `Minions context`,
-`Draft IDs and spec files` and `Brief` of this skill's `PLAN-FILE.md`. Reads:
+`Draft IDs and spec files`, `Spec budget` and `Brief` of this skill's
+`PLAN-FILE.md`. Reads:
 the outline, `minions-context.md`, `minions-plan`, the explore and ask rules,
 the spec template, each `MINIONS.md` and the rules and skills it binds, the
 paths the outline's steps cite, every settled Discuss ticket, the accepted
@@ -178,23 +219,34 @@ the Minions rules or a repo limit require changing any of them, write the
 map you would propose, then block and name the change.
 
 Choose the Minions shape under minions-plan's shape rules. Map each outline
-step to one spec where it fits; split or merge steps only to meet a shape
-rule or limit, and say why. Set each spec's size and risk under
-minions-plan's dial rules, with the signal and path behind each. Propose a
-checkpoint wave where later waves build on a wave the user should review
-first, with why.
+step to one spec. Split a step when it would break the spec budget or
+leave a builder room to infer a second behaviour; merge steps only when one
+cannot land on its own, never to save a ticket; say why for each. Put a
+high-risk surface in its own small spec where it separates cleanly. If the
+map passes the spec budget's count signal, say so in the comparison below.
+Set each spec's size and risk under minions-plan's dial rules, with the
+signal and path behind each. Make every wave the user asked to see a
+checkpoint wave. Propose another only where later waves build on a
+contract, schema or visible design the user should review first, with
+why.
 
 Add each acceptance criterion the spec template's rules require that the
 outline lacks, and list it in the map. Answer each of minions-plan's
 question categories from the outline. Take a default only for a choice that
-changes nothing the outline delivers and is cheap to reverse, with its cost
-and Adds: label, and carry it into each brief it reaches. Block and name
-every other choice.
+changes nothing the outline delivers and is cheap to reverse, with its
+cost, and carry it into each brief it reaches. An answer that would need an
+Adds: label is not a default. Block and name every other choice.
 
 Quote each contract more than one spec uses once, exactly as the outline
 gives it, and make each brief name it rather than restate it. Give each
-brief only the paths its drafter needs, from its steps' Reads and Changes;
-open each to confirm it.
+brief only the paths its drafter needs, from its steps' Reads and Changes,
+with the files it changes as a closed list apart from the paths to read;
+open each existing one to confirm it, and the folder of each new one. When
+a new file's folder does not exist yet, tell the drafter to cite the
+folder as new and name the files inside it in plain words. Give each brief its do-not-change list and Out of
+Scope lines, and name other waves by title only, never by how they work.
+The closed list includes test files and the files each Definition of Done
+item needs; the do-not-change list never names a file on it.
 
 Copy each file a spec needs into files/ as a self-contained copy: inline or
 bundle any CSS, tokens and assets a mock links through ../project/, make its
@@ -214,7 +266,7 @@ the change.
 ## Draft spec (spec-drafter, Agent Task)
 
 One ticket per spec. Include the sections `Draft IDs and spec files`,
-`Revisions` and `Checks file` of `PLAN-FILE.md`. Reads: `brief.md` (its
+`Spec budget`, `Revisions` and `Checks file` of `PLAN-FILE.md`. Reads: `brief.md` (its
 brief, the map and the shared contracts), the outline, `minions-context.md`,
 `minions-plan`, the spec template, the `public-docs` skill file, the paths
 its brief names, each `MINIONS.md` and the rules and skills it binds, and the
@@ -230,28 +282,39 @@ exactly the acceptance criteria your brief gives you, and pin each shared
 contract exactly as brief.md quotes it. Record the dials in Assumptions; if
 a signal minions-plan lists calls for a higher dial, block and name it. Open
 each path your brief names before you cite it, and cite only paths you
-opened, or mark a path (new). When the spec needs code or a decision your
-brief and the outline do not cover, block and name it. Write prose the
-template leaves open following the public-docs skill file.
+opened, or mark a path (new). Put your brief's do-not-change list under Out
+of Scope, and end Technical Notes with your closed file list as "Change only
+these files:". When the spec needs code or a decision your brief and the
+outline do not cover, block and name it. Write prose the template leaves
+open following the public-docs skill file.
 
-Before you checkpoint:
-1. Lint the spec with the command in your Objective, passing every flag its
+Before you checkpoint, check and fix in this order, so the lint and the DoD
+check cover the final text:
+1. Check the spec is enclosed: it meets the spec budget; it changes only
+   the files your brief lists; its Out of Scope names the do-not-change
+   list, the later-list items and sibling waves your brief gives, without
+   waiving a Definition of Done item; its Technical Notes describe no other
+   wave's work; it adds nothing no criterion exercises; and each criterion
+   holds one behaviour. If it cannot meet the budget, block and name the
+   split. Never compress it to fit.
+2. When the spec is not high risk, also check it as the critic's narrow mode
+   would: every failure path the code can reach has a criterion; every
+   claim about the code is one you verified; every behaviour the change
+   must keep is stated and tested; and every criterion's example would fail
+   for a wrong implementation. Fix what you find.
+3. Lint the spec with the command in your Objective, passing every flag its
    --help lists that applies: always --repo and --size, --draft when the
    spec has a Cross-repo PENDING line, --depends-on when it names an existing
    same-repo key, and --bug when it applies. Do not read the script's
    source. Fix every error and size warning. Resolve each other warning or
    record why it stands.
-2. Run the DoD carve-out check minions-plan describes, against MINIONS.md
+4. Run the DoD carve-out check minions-plan describes, against MINIONS.md
    or the equivalent committed repo agent DoD, and the rules and skills it
    binds. Fix a waiver of an item that applies unless a settled decision
    names that waiver; a default or assumption does not clear it. Record
-   every other conflict as pending the user.
-3. When the spec is not high risk, check it as the critic's narrow mode
-   would: every failure path the code can reach has a criterion; every
-   claim about the code is one you verified; every behaviour the change
-   must keep is stated and tested; and every criterion's example would fail
-   for a wrong implementation. Fix what you find.
-4. Record the revision, the paths you read and each result in the checks
+   every other conflict as pending the user. If a fix for steps 3 or 4
+   changes the spec, run both again.
+5. Record the revision, the paths you read and each result in the checks
    file.
 ```
 
@@ -271,7 +334,8 @@ no repository or plan file. Write your ticket's worker-maintained sections
 as the shared rules say: record FILES, TESTS and QUESTIONS exactly in your
 brief's form under Findings, and return the one-line message, not the
 blocks. Under QUESTIONS, also name each behaviour you took from an
-attachment that the spec text does not state. Draft no follow-up tickets.
+attachment that the spec text does not state, and each place where you had
+to choose how much to build. Draft no follow-up tickets.
 ```
 
 ## Cold read follow-up (spec-drafter, added unit)
@@ -283,14 +347,20 @@ This unit applies one cold read. Compare the reader's FILES and TESTS with
 the files and tests the spec intends, and read its QUESTIONS. Wherever the
 reader would touch a different file, write a different test or needed to
 ask, change the spec so its text alone settles it. Never answer the reader
-instead. When the spec changed, raise the revision and lint and run the
+instead. Where the reader would touch files outside your brief's list or
+build more than the criteria need, tighten the Out of Scope and
+do-not-change lines, or block and name a split; never widen the spec to
+match. When an extra file is needed for a criterion, block and name the
+gap, saying whether the outline step's Changes list the file, so the
+architect corrects the brief or the outline is amended first. When the spec changed, raise the revision and lint and run the
 DoD carve-out check again as the Draft spec unit does. Record in the checks
 file each difference and question with how the spec now settles it.
 ```
 
 ## Spec critic (spec-critic, Adversarial Review)
 
-One ticket per high-risk spec, one pass. Reads: the spec, its attachments,
+One ticket per high-risk spec, one pass. Include the section `Spec budget`
+of `PLAN-FILE.md` and the step budget from `minions-context.md`. Reads: the spec, its attachments,
 the critic, its repository, its `MINIONS.md` and the rules and skills it
 binds, and the paths its checks file records. The Objective gives the spec's
 shape (task, wave `M<n>.<w>` of a feature, or member of a linked set), the
@@ -303,14 +373,15 @@ repository. Skip what the lint checks. Do not edit the spec. Record your
 verdict in your brief's form under Findings, with each finding given an ID
 such as <ticket ID>/F-001, a severity of blocker, major, minor or low, its
 quoted line, and whether it needs a user decision under the shared test.
-Mark a finding that would add behaviour the user did not accept.
+Judge scope and size against the spec budget in this prompt: anything a
+literal builder could over-build is a finding. Mark a finding that would add behaviour the user did not accept.
 ```
 
 ## Minions plan (plan-author, added unit)
 
-Include the sections `Draft IDs and spec files`, `Revisions`, `Banner`,
-`Part one: for you`, `Part two: filing` and `Consistency rules` of this
-skill's `PLAN-FILE.md`. Reads: the `user-response` skill file, the outline,
+Include the sections `Draft IDs and spec files`, `Spec budget`,
+`Revisions`, `Banner`, `Part one: for you`, `Part two: filing` and
+`Consistency rules` of this skill's `PLAN-FILE.md`. Reads: the `user-response` skill file, the outline,
 `brief.md`, `minions-context.md`, every settled Discuss ticket and the
 working hints. Exclusive scope: `plan.md`.
 
@@ -325,20 +396,23 @@ Further units arrive through the inbox.
 
 The Update unit, sent when every live spec has finished its cold read and
 any critic pass, and again for the specs that changed after the final
-review's fixes, adds those specs and checks files to Reads:
+review's fixes, adds those specs and checks files to Reads, and `brief.md`
+and the outline when they changed since `plan.md` was written:
 
 ```text
-Update plan.md from the specs as they now stand: each ticket's part-one
-entry, each manifest entry's spec revision and attachments, and the Checks
-summary. Check the consistency rules in order and record any you cannot meet
+Update plan.md from the specs, brief.md and the outline as they now stand:
+each ticket's part-one entry, what conversion changed or assumed, the
+manifest entries for added or retired draft IDs, each manifest entry's spec
+revision and attachments, the Checks summary and the Revisions list. Check the consistency rules in order and record any you cannot meet
 as a blocker.
 ```
 
 ## Final review (plan-reviewer, added units)
 
 Two units on the `plan-reviewer` ticket that reviewed the outline. Include the
-sections `Brief`, `Draft IDs and spec files`, `Revisions`, `Banner`,
-`Part two: filing` and `Consistency rules` of this skill's `PLAN-FILE.md`,
+sections `Brief`, `Draft IDs and spec files`, `Spec budget`, `Revisions`,
+`Banner`, `Part two: filing` and `Consistency rules` of this skill's
+`PLAN-FILE.md`,
 and for unit 2 also `Part one: for you`. Unit 1 Reads: `plan.md`, the
 outline, `brief.md`, every spec and checks file, `files/`,
 `minions-context.md`, `minions-plan`, every settled Discuss ticket, the
@@ -356,7 +430,11 @@ past the outline or the non-goals, beyond the additions brief.md lists; that
 each shared contract is pinned identically everywhere it is used; that each
 spec leaves the next what its brief says; that every outline decision,
 accepted assumption, Minions default and accepted mock Binding reaches the
-specs it affects; that every dial matches the evidence; and the manifest
+specs it affects; that every spec meets the spec budget or its reason is
+in the map, no spec implements, requires or tests a later-list item, no two
+specs change the same behaviour, each spec's closed file list matches its
+brief and outline steps, and no split left a gap or shared ownership; that every dial
+matches the evidence; and the manifest
 against minions-context.md and the specs, then the consistency rules in
 order. For each critic finding a checks file marks fixed, check that the
 changed lines settle it, using the finding and the evidence it cites. Do
@@ -366,8 +444,9 @@ single spec shows.
 Unit 2, reader test: read only the user's part, as a developer who has read
 the outline and nothing else. Find every term, label or ID used before it is
 explained, every Minions ticket whose reason or outline steps are missing,
-every change from the outline that is not explained, and every claim the
-reader could not check. Check the part against the user-response skill file,
+every change from the outline that is not explained, every claim the
+reader could not check, and any wording that frames the edge or the later
+list negatively rather than as a trade-off. Check the part against the user-response skill file,
 then against the manifest and specs ticket for ticket.
 
 Record each finding with an ID such as <ticket ID>/F-001, its owner's file,

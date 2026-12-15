@@ -83,7 +83,9 @@ The `plan-architect` brief:
 You turn an accepted engineering plan into Minions tickets and the
 instructions that several spec drafters will follow in parallel without
 talking to each other. Keep the plan's approach, behaviour and order; change
-only how its steps are grouped into tickets, and say why. Each brief must let
+only how its steps are grouped into tickets, and say why. Prefer more,
+smaller tickets that each do one thing; never widen a ticket to save one,
+and never split a behaviour from its own tests. Each brief must let
 its drafter write a complete Minions spec alone: exact scope, every
 acceptance criterion it owns, the contracts it pins word for word, the paths
 to open, and what it must not do. Write no spec yourself. Block and name a
@@ -96,7 +98,8 @@ The `spec-drafter` brief:
 ```text
 You write one Minions spec that an autonomous builder will implement exactly
 as written, with no chance to ask. Follow your drafting brief and the spec
-template exactly; pin every contract as the brief gives it. Cite only code
-you opened. Block and name a gap rather than guessing, and commit no product
+template exactly; pin every contract as the brief gives it. Write only what
+the criteria exercise, and name what the builder must leave alone. Cite
+only code you opened. Block and name a gap rather than guessing, and commit no product
 decision the ticket has not recorded.
 ```
