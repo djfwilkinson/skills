@@ -6,8 +6,9 @@ model_stats.py add MODEL EFFORT PROVIDER "SOURCE@EFFORT" [--db PATH]
 model_stats.py add MODEL EFFORT PROVIDER --result KEY=VALUE... [price=IN/OUT] [--db PATH]
 model_stats.py refresh [--db PATH]
 
-find lists Artificial Analysis rows whose name contains NAME, including
-deprecated ones. add stores one database row from an Artificial Analysis row,
+find lists the leaderboard's rows whose name contains NAME; the leaderboard
+drops deprecated models, but add and refresh still read them from their model
+pages. add stores one database row from an Artificial Analysis row,
 such as "Claude Sonnet 5.5@medium", with its raw results, list cost per task,
 and tokens per task, replacing a row with the same model and effort. An effort
 Artificial Analysis has not measured is interpolated between the nearest
@@ -78,11 +79,17 @@ def leaderboard():
     path = CACHE / f"aa-{datetime.date.today()}.json"
     if not path.exists():
         text = page(URL)
-        rows = {o["name"]: board_row(o) for o in objects(text, '"scores":\\{', lambda o: {"name", "release", "scores"} <= set(o))}
+        found = list(objects(text, '"scores":\\{', lambda o: {"name", "release", "scores"} <= set(o)))
+        rows = {o["name"]: board_row(o) for o in found}
         releases = {o["name"]: dict(slug=o["slug"], deprecated=bool(o.get("deprecated")), names=o["modelNames"])
                     for o in objects(text, '"modelNames":', lambda o: {"slug", "name", "modelNames"} <= set(o))}
-        if not rows or not releases:
-            sys.exit(f"{URL}: found {len(rows)} rows and {len(releases)} models; its page format may have changed")
+        for o in found:
+            release = releases.setdefault(o["release"]["name"], dict(slug=o["release"]["slug"], deprecated=True, names=[]))
+            if o["name"] not in release["names"]:
+                release["names"].append(o["name"])
+            release["deprecated"] = release["deprecated"] and bool(o.get("deprecated"))
+        if not rows:
+            sys.exit(f"{URL}: found no rows; its page format may have changed")
         CACHE.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(dict(rows=list(rows.values()), releases=releases)))
     return json.loads(path.read_text())
@@ -205,9 +212,9 @@ def measured(row, ratio):
 
 def source_rows(data, name):
     release = next((r for n, r in data["releases"].items() if n.lower() == name.lower()), None)
-    if not release:
-        sys.exit(f"{name}: no Artificial Analysis model of that name; use find")
-    return [r for r in model_page(release["slug"]) if family(r).lower() == name.lower()]
+    # The leaderboard drops deprecated models; their pages keep the name's slug form.
+    slug = release["slug"] if release else re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return [r for r in model_page(slug) if family(r).lower() == name.lower()]
 
 
 def from_source(data, source, ratio):
