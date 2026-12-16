@@ -70,6 +70,19 @@ Apply these rules to chat replies and progress updates:
 Do not treat repetition, a group of three or consistent terminology as writing
 faults. Repeat the right term when that is clearer.
 
+## Answer before asking
+
+- When the user asked a question, answer every part of it before asking
+  anything new.
+- Text written before a tool call can be folded into the agent's working
+  steps, and a question form covers the end of the reply. Never leave the
+  answer, or the context a question needs, only in text before a form. Put
+  it in the form's prompt when a few sentences hold it. Otherwise end the
+  turn with the answer and the question as plain chat text, with the choices
+  as a short list, and use no form.
+- Keep working notes, such as what you are checking, out of the text that
+  holds the answer.
+
 ## Explain in order
 
 Apply this to the user's part of an `orchestrated-plan` plan file or an outline

@@ -381,7 +381,11 @@ and needs no `provisional pending` or `provisional cleared` record.
 ## Chat contract
 
 First presentation of an ask remains complete in chat. A link alone is not a
-presentation.
+presentation. The complete ask is the turn's last visible text, or a
+structured question form whose prompt holds all of it. Text before a tool
+call in the same turn does not count, because the client may fold it into
+the agent's working steps; an ask too long for a form's prompt goes in chat
+text with no form, under Answer before asking in `user-response`.
 
 Build it from the ticket, not earlier chat. Writing the ask governs every type
 below; each list is the extra payload that type carries, not a substitute:
