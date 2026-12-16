@@ -1,6 +1,6 @@
 {
-  "version": 5,
-  "rated": "2026-12-15",
+  "version": 7,
+  "rated": "2026-12-16",
   "source": "Artificial Analysis leaderboard, under RATING-MODELS.md",
   "plan": {
     "description": "Teams and Enterprise, checked 2026-12-03: $0.25 per 1M tokens on third-party models, except Grok, Composer, and third-party models whose cache-read price is under $0.10 per 1M, in exempt; no discounts",
@@ -34,21 +34,21 @@
     "ceilingMultiple": 1.5,
     "ceilingHeadroom": 0.1,
     "anchors": {
-      "coding/junior": "claude-haiku-5-5@medium",
-      "coding/standard": "claude-sonnet-5-5@medium",
-      "coding/senior": "claude-sonnet-5-5@high",
+      "coding/junior": "gpt-6.1-terra@low",
+      "coding/standard": "gpt-6.1-terra@medium",
+      "coding/senior": "gpt-6.2-sol@medium",
       "coding/principal": "gpt-6.3-astra@high",
-      "research/junior": "gpt-6-luna@medium",
-      "research/standard": "gpt-6-luna@high",
-      "research/senior": "gemini-3.8-flash@low",
-      "tooling/junior": "claude-haiku-5-5@medium",
-      "tooling/standard": "claude-sonnet-5-5@medium",
-      "review/standard": "gpt-6-luna@xhigh",
-      "review/senior": "gpt-6.1-terra@medium",
+      "research/junior": "gpt-6-luna@high",
+      "research/standard": "gpt-6.1-terra@low",
+      "research/senior": "gemini-4-neon@medium",
+      "tooling/junior": "gpt-6.1-terra@low",
+      "tooling/standard": "gpt-6.1-terra@high",
+      "review/standard": "gpt-6.1-terra@low",
+      "review/senior": "gpt-6.2-sol@medium",
       "review/principal": "gpt-6.3-astra@high",
-      "visual/standard": "claude-haiku-5-5@medium",
-      "visual/senior": "claude-sonnet-5-5@medium",
-      "visual/principal": "claude-sonnet-5-5@high"
+      "visual/standard": "gpt-6.1-terra@high",
+      "visual/senior": "gpt-6.1-terra@max",
+      "visual/principal": "gpt-6.3-astra@high"
     }
   },
   "excluded": [],
@@ -68,10 +68,10 @@
         "gdpPdfAllPass": 0.112,
         "automationBenchPartialScore": 0.22910812181110643,
         "terminalBenchScience": 0.019047619047619,
-        "briefcase": 1109.39,
-        "briefcaseSe": 4.655612244897959,
-        "webdevFrontend": 1311.1603646625967,
-        "webdevFrontendSe": 64.26923456647792,
+        "briefcase": 1109.43,
+        "briefcaseSe": 4.928571428571413,
+        "webdevFrontend": 1342.9269763920006,
+        "webdevFrontendSe": 62.2862836149259,
         "scaled": 1
       },
       "listCostPerTask": 0.1247249552687473,
@@ -83,8 +83,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "claude-haiku-5.5-high",
-        "votes": 2102,
+        "name": "Claude Haiku 5.5 (High)",
+        "votes": 9243,
         "scaled": true
       }
     },
@@ -103,10 +103,10 @@
         "gdpPdfAllPass": 0.152,
         "automationBenchPartialScore": 0.2858961481429316,
         "terminalBenchScience": 0.0714285714285714,
-        "briefcase": 1360.75,
-        "briefcaseSe": 3.9948979591836946,
-        "webdevFrontend": 1440.7163094659088,
-        "webdevFrontendSe": 71.22568076982333,
+        "briefcase": 1361.06,
+        "briefcaseSe": 4.454081632653071,
+        "webdevFrontend": 1466.7659618269709,
+        "webdevFrontendSe": 66.77261346206565,
         "scaled": 1
       },
       "listCostPerTask": 0.344345075933835,
@@ -118,8 +118,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "claude-haiku-5.5-high",
-        "votes": 2102,
+        "name": "Claude Haiku 5.5 (High)",
+        "votes": 9243,
         "scaled": true
       }
     },
@@ -138,10 +138,10 @@
         "gdpPdfAllPass": 0.172,
         "automationBenchPartialScore": 0.3372685311767238,
         "terminalBenchScience": 0.1,
-        "briefcase": 1434.08,
-        "briefcaseSe": 4.336734693877551,
-        "webdevFrontend": 1604.5239483422738,
-        "webdevFrontendSe": 7.175595313970181
+        "briefcase": 1434.22,
+        "briefcaseSe": 4.543367346938762,
+        "webdevFrontend": 1614.5630314717873,
+        "webdevFrontendSe": 3.8842679612566733
       },
       "listCostPerTask": 0.6613188775219064,
       "costEstimated": false,
@@ -152,8 +152,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "claude-haiku-5.5-high",
-        "votes": 2102
+        "name": "Claude Haiku 5.5 (High)",
+        "votes": 9243
       }
     },
     {
@@ -171,8 +171,8 @@
         "gdpPdfAllPass": 0.182,
         "automationBenchPartialScore": 0.35953889773428194,
         "terminalBenchScience": 0.180952380952381,
-        "briefcase": 1515.99,
-        "briefcaseSe": 4.446428571428529
+        "briefcase": 1516.13,
+        "briefcaseSe": 4.408163265306116
       },
       "listCostPerTask": 1.0923684967508454,
       "costEstimated": false,
@@ -198,8 +198,8 @@
         "gdpPdfAllPass": 0.208,
         "automationBenchPartialScore": 0.35411015132783624,
         "terminalBenchScience": 0.2,
-        "briefcase": 1567.52,
-        "briefcaseSe": 4.441326530612208
+        "briefcase": 1567.27,
+        "briefcaseSe": 4.438775510204047
       },
       "listCostPerTask": 1.8651879055577645,
       "costEstimated": false,
@@ -226,10 +226,10 @@
         "automationBenchPartialScore": 0.5292537042934996,
         "mmmuPro": 0.846820809248555,
         "terminalBenchScience": 0.242857142857143,
-        "briefcase": 1275.95,
-        "briefcaseSe": 3.903061224489784,
-        "webdevFrontend": 1377.0165096502342,
-        "webdevFrontendSe": 43.2639677794937,
+        "briefcase": 1275.85,
+        "briefcaseSe": 4.451530612244851,
+        "webdevFrontend": 1420.2075804825697,
+        "webdevFrontendSe": 42.61595603458701,
         "scaled": 1
       },
       "listCostPerTask": 0.9755293224458845,
@@ -241,8 +241,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "claude-opus-5.5-max",
-        "votes": 1910,
+        "name": "Claude Opus 5.5 (Max)",
+        "votes": 4757,
         "scaled": true
       }
     },
@@ -262,10 +262,10 @@
         "automationBenchPartialScore": 0.6121742919892179,
         "mmmuPro": 0.857225433526012,
         "terminalBenchScience": 0.433333333333333,
-        "briefcase": 1611.78,
-        "briefcaseSe": 4.071428571428581,
-        "webdevFrontend": 1622.321840675211,
-        "webdevFrontendSe": 68.71602746252839,
+        "briefcase": 1611.52,
+        "briefcaseSe": 3.9872448979591537,
+        "webdevFrontend": 1657.7096034872852,
+        "webdevFrontendSe": 64.70257480107763,
         "scaled": 1
       },
       "listCostPerTask": 2.4510894376611723,
@@ -277,8 +277,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "claude-opus-5.5-max",
-        "votes": 1910,
+        "name": "Claude Opus 5.5 (Max)",
+        "votes": 4757,
         "scaled": true
       }
     },
@@ -298,10 +298,10 @@
         "automationBenchPartialScore": 0.6320677483186213,
         "mmmuPro": 0.858381502890173,
         "terminalBenchScience": 0.49047619047619,
-        "briefcase": 1675.32,
-        "briefcaseSe": 4.165816326530652,
-        "webdevFrontend": 1669.7634836909224,
-        "webdevFrontendSe": 81.33181458331221,
+        "briefcase": 1674.94,
+        "briefcaseSe": 4.056122448979557,
+        "webdevFrontend": 1702.01171646294,
+        "webdevFrontendSe": 75.2079257675479,
         "scaled": 1
       },
       "listCostPerTask": 3.4646622820973185,
@@ -313,8 +313,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "claude-opus-5.5-max",
-        "votes": 1910,
+        "name": "Claude Opus 5.5 (Max)",
+        "votes": 4757,
         "scaled": true
       }
     },
@@ -334,10 +334,10 @@
         "automationBenchPartialScore": 0.6495283516401527,
         "mmmuPro": 0.865895953757225,
         "terminalBenchScience": 0.619047619047619,
-        "briefcase": 1753.01,
-        "briefcaseSe": 4.747448979591869,
-        "webdevFrontend": 1809.8531003437392,
-        "webdevFrontendSe": 149.32999746723237,
+        "briefcase": 1753,
+        "briefcaseSe": 4.431122448979622,
+        "webdevFrontend": 1826.6656815746942,
+        "webdevFrontendSe": 126.33912438250573,
         "scaled": 1
       },
       "listCostPerTask": 6.047194490848774,
@@ -349,8 +349,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "claude-opus-5.5-max",
-        "votes": 1910,
+        "name": "Claude Opus 5.5 (Max)",
+        "votes": 4757,
         "scaled": true
       }
     },
@@ -370,10 +370,10 @@
         "automationBenchPartialScore": 0.6953868128636069,
         "mmmuPro": 0.876878612716763,
         "terminalBenchScience": 0.59047619047619,
-        "briefcase": 1790.4,
-        "briefcaseSe": 4.864795918367331,
-        "webdevFrontend": 1854.16568604211,
-        "webdevFrontendSe": 9.029198343685202
+        "briefcase": 1790.34,
+        "briefcaseSe": 4.818877551020433,
+        "webdevFrontend": 1863.393302800433,
+        "webdevFrontendSe": 5.7888321674119085
       },
       "listCostPerTask": 10.036409719512749,
       "costEstimated": false,
@@ -384,8 +384,15 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "claude-opus-5.5-max",
-        "votes": 1910
+        "name": "Claude Opus 5.5 (Max)",
+        "votes": 4757
+      },
+      "designArena": {
+        "id": "claude-opus-5-5",
+        "battles": 1048,
+        "score": 0.8726992325352207,
+        "se": 0.06926486259700827,
+        "named": false
       }
     },
     {
@@ -403,10 +410,10 @@
         "gdpPdfAllPass": 0.16,
         "automationBenchPartialScore": 0.4942092641344955,
         "terminalBenchScience": 0.104761904761905,
-        "briefcase": 1267.81,
-        "briefcaseSe": 4.448979591836749,
-        "webdevFrontend": 1322.9340483187239,
-        "webdevFrontendSe": 55.885417648702095,
+        "briefcase": 1267.97,
+        "briefcaseSe": 4.484693877551002,
+        "webdevFrontend": 1360.1185825750463,
+        "webdevFrontendSe": 54.62231426479262,
         "scaled": 1
       },
       "listCostPerTask": 0.5113424463897498,
@@ -418,8 +425,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "claude-sonnet-5.5-high",
-        "votes": 3683,
+        "name": "Claude Sonnet 5.5 (High)",
+        "votes": 8337,
         "scaled": true
       }
     },
@@ -438,10 +445,10 @@
         "gdpPdfAllPass": 0.202,
         "automationBenchPartialScore": 0.5490962996121462,
         "terminalBenchScience": 0.161904761904762,
-        "briefcase": 1433.36,
-        "briefcaseSe": 4.377551020408184,
-        "webdevFrontend": 1442.612319384244,
-        "webdevFrontendSe": 60.691456665827204,
+        "briefcase": 1433.24,
+        "briefcaseSe": 4.114795918367375,
+        "webdevFrontend": 1475.958333889807,
+        "webdevFrontendSe": 58.021422266027336,
         "scaled": 1
       },
       "listCostPerTask": 0.7806560352024481,
@@ -453,8 +460,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "claude-sonnet-5.5-high",
-        "votes": 3683,
+        "name": "Claude Sonnet 5.5 (High)",
+        "votes": 8337,
         "scaled": true
       }
     },
@@ -473,10 +480,10 @@
         "gdpPdfAllPass": 0.252,
         "automationBenchPartialScore": 0.5942923026067375,
         "terminalBenchScience": 0.342857142857143,
-        "briefcase": 1627.87,
-        "briefcaseSe": 4.21428571428571,
-        "webdevFrontend": 1744.4818773972074,
-        "webdevFrontendSe": 6.020928474186474
+        "briefcase": 1628.11,
+        "briefcaseSe": 4.132653061224501,
+        "webdevFrontend": 1745.3452256583291,
+        "webdevFrontendSe": 4.201662149646915
       },
       "listCostPerTask": 1.6361294399784785,
       "costEstimated": false,
@@ -487,8 +494,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "claude-sonnet-5.5-high",
-        "votes": 3683
+        "name": "Claude Sonnet 5.5 (High)",
+        "votes": 8337
       }
     },
     {
@@ -506,10 +513,10 @@
         "gdpPdfAllPass": 0.246,
         "automationBenchPartialScore": 0.6552026949665557,
         "terminalBenchScience": 0.523809523809524,
-        "briefcase": 1729.5,
-        "briefcaseSe": 4.790816326530606,
-        "webdevFrontend": 1812.4277458845668,
-        "webdevFrontendSe": 8.192428588888005
+        "briefcase": 1729.84,
+        "briefcaseSe": 4.533163265306176,
+        "webdevFrontend": 1812.6656619864048,
+        "webdevFrontendSe": 4.8635731017039845
       },
       "listCostPerTask": 4.091984916321919,
       "costEstimated": false,
@@ -520,8 +527,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "claude-sonnet-5.5-xhigh",
-        "votes": 2235
+        "name": "Claude Sonnet 5.5 (xHigh)",
+        "votes": 6527
       }
     },
     {
@@ -539,8 +546,8 @@
         "gdpPdfAllPass": 0.258,
         "automationBenchPartialScore": 0.7176882128193995,
         "terminalBenchScience": 0.533333333333333,
-        "briefcase": 1804.66,
-        "briefcaseSe": 4.966836734693884
+        "briefcase": 1804.35,
+        "briefcaseSe": 4.576530612244854
       },
       "listCostPerTask": 10.020621343395753,
       "costEstimated": false,
@@ -567,10 +574,10 @@
         "automationBenchPartialScore": 0.3650940461486253,
         "mmmuPro": 0.845086705202312,
         "terminalBenchScience": 0.080952380952381,
-        "briefcase": 1064.33,
-        "briefcaseSe": 4.0841836734693855,
-        "webdevFrontend": 1325.324229110533,
-        "webdevFrontendSe": 71.7538947109064,
+        "briefcase": 1064.4,
+        "briefcaseSe": 4.0102040816326605,
+        "webdevFrontend": 1348.6249549826957,
+        "webdevFrontendSe": 68.4707873603519,
         "scaled": 1
       },
       "listCostPerTask": 2.907918435000554,
@@ -589,8 +596,8 @@
       },
       "deprecated": true,
       "arena": {
-        "name": "gemini-3.8-flash-high",
-        "votes": 7918,
+        "name": "Gemini 3.8 Flash (High)",
+        "votes": 13249,
         "scaled": true
       }
     },
@@ -610,10 +617,10 @@
         "automationBenchPartialScore": 0.6088997392114149,
         "mmmuPro": 0.842196531791908,
         "terminalBenchScience": 0.104761904761905,
-        "briefcase": 1183.35,
-        "briefcaseSe": 4.09693877551019,
-        "webdevFrontend": 1569.271873371439,
-        "webdevFrontendSe": 110.8451548316942,
+        "briefcase": 1183.38,
+        "briefcaseSe": 4.147959183673467,
+        "webdevFrontend": 1569.7338678688104,
+        "webdevFrontendSe": 92.74099167483794,
         "scaled": 1
       },
       "listCostPerTask": 2.606414335838669,
@@ -625,8 +632,8 @@
       ],
       "deprecated": true,
       "arena": {
-        "name": "gemini-3.8-flash-high",
-        "votes": 7918,
+        "name": "Gemini 3.8 Flash (High)",
+        "votes": 13249,
         "scaled": true
       }
     },
@@ -646,10 +653,10 @@
         "automationBenchPartialScore": 0.5993009432118243,
         "mmmuPro": 0.85606936416185,
         "terminalBenchScience": 0.1,
-        "briefcase": 1205.15,
-        "briefcaseSe": 3.823979591836737,
-        "webdevFrontend": 1589.2597694706524,
-        "webdevFrontendSe": 4.2693401121570735
+        "briefcase": 1205.14,
+        "briefcaseSe": 3.7423469387754706,
+        "webdevFrontend": 1586.2967545316396,
+        "webdevFrontendSe": 3.372281980796636
       },
       "listCostPerTask": 3.021722891154753,
       "costEstimated": false,
@@ -660,8 +667,15 @@
       ],
       "deprecated": true,
       "arena": {
-        "name": "gemini-3.8-flash-high",
-        "votes": 7918
+        "name": "Gemini 3.8 Flash (High)",
+        "votes": 13249
+      },
+      "designArena": {
+        "id": "gemini-3.8-flash",
+        "battles": 1994,
+        "score": 0.6787046909082617,
+        "se": 0.06831512909300588,
+        "named": false
       }
     },
     {
@@ -680,10 +694,10 @@
         "automationBenchPartialScore": 0.7581537447773745,
         "mmmuPro": 0.883236994219653,
         "terminalBenchScience": 0.485714285714286,
-        "briefcase": 1463.54,
-        "briefcaseSe": 5.1709183673469346,
-        "webdevFrontend": 1661.9158455141226,
-        "webdevFrontendSe": 92.45337543858703,
+        "briefcase": 1463.59,
+        "briefcaseSe": 5.517857142857113,
+        "webdevFrontend": 1680.2466940130919,
+        "webdevFrontendSe": 80.43726405462738,
         "scaled": 1
       },
       "listCostPerTask": 8.629243138175465,
@@ -695,8 +709,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "gemini-4-argon-high",
-        "votes": 1276,
+        "name": "Gemini 4 Argon (High)",
+        "votes": 6077,
         "scaled": true
       }
     },
@@ -715,10 +729,10 @@
         "gdpPdfAllPass": 0.218,
         "automationBenchPartialScore": 0.7751346945899195,
         "terminalBenchScience": 0.528571428571429,
-        "briefcase": 1480.86,
-        "briefcaseSe": 4.397959183673472,
-        "webdevFrontend": 1687.391966166237,
-        "webdevFrontendSe": 9.41124939901142
+        "briefcase": 1481.06,
+        "briefcaseSe": 4.635204081632672,
+        "webdevFrontend": 1702.2581879595891,
+        "webdevFrontendSe": 4.579682514757766
       },
       "listCostPerTask": 7.061649020760525,
       "costEstimated": false,
@@ -729,8 +743,15 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "gemini-4-argon-high",
-        "votes": 1276
+        "name": "Gemini 4 Argon (High)",
+        "votes": 6077
+      },
+      "designArena": {
+        "id": "gemini-4-argon",
+        "battles": 799,
+        "score": 0.8027471509469546,
+        "se": 0.07108513895838485,
+        "named": false
       }
     },
     {
@@ -749,7 +770,10 @@
         "automationBenchPartialScore": 0.6345940610087639,
         "terminalBenchScience": 0.619047619047619,
         "briefcase": 1567.14,
-        "briefcaseSe": 5.617346938775506
+        "briefcaseSe": 5.617346938775506,
+        "webdevFrontend": 1653.5873037014867,
+        "webdevFrontendSe": 60.72618088716108,
+        "scaled": 1
       },
       "listCostPerTask": 7.186577262951972,
       "costEstimated": false,
@@ -758,7 +782,12 @@
         4,
         20
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "Gemini 4 Carbon (High)",
+        "votes": 3899,
+        "scaled": true
+      }
     },
     {
       "model": "gemini-4-carbon",
@@ -777,7 +806,10 @@
         "mmmuPro": 0.892485549132948,
         "terminalBenchScience": 0.623809523809524,
         "briefcase": 1601.74,
-        "briefcaseSe": 5.571428571428551
+        "briefcaseSe": 5.571428571428551,
+        "webdevFrontend": 1736.402302408955,
+        "webdevFrontendSe": 82.75353845482212,
+        "scaled": 1
       },
       "listCostPerTask": 6.585776867225546,
       "costEstimated": false,
@@ -786,7 +818,12 @@
         4,
         20
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "Gemini 4 Carbon (High)",
+        "votes": 3899,
+        "scaled": true
+      }
     },
     {
       "model": "gemini-4-carbon",
@@ -804,7 +841,9 @@
         "automationBenchPartialScore": 0.7781660572624064,
         "terminalBenchScience": 0.647619047619048,
         "briefcase": 1610.63,
-        "briefcaseSe": 5.227040816326533
+        "briefcaseSe": 5.227040816326533,
+        "webdevFrontend": 1783.699034152064,
+        "webdevFrontendSe": 5.7831764867400155
       },
       "listCostPerTask": 7.755545745286556,
       "costEstimated": false,
@@ -813,7 +852,18 @@
         4,
         20
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "Gemini 4 Carbon (High)",
+        "votes": 3899
+      },
+      "designArena": {
+        "id": "gemini-4-carbon",
+        "battles": 587,
+        "score": 0.8657376844794786,
+        "se": 0.07138732093326437,
+        "named": false
+      }
     },
     {
       "model": "gemini-4-hydrogen",
@@ -831,7 +881,10 @@
         "automationBenchPartialScore": 0.6051428460649884,
         "terminalBenchScience": 0.0238095238095238,
         "briefcase": 947.16,
-        "briefcaseSe": 5.280612244897971
+        "briefcaseSe": 5.403061224489813,
+        "webdevFrontend": 1188.2033424481333,
+        "webdevFrontendSe": 50.72200528796954,
+        "scaled": 1
       },
       "listCostPerTask": 0.36737118527242985,
       "costEstimated": false,
@@ -840,7 +893,12 @@
         1.5,
         7.5
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "Gemini 4 Hydrogen (xHigh)",
+        "votes": 3364,
+        "scaled": true
+      }
     },
     {
       "model": "gemini-4-hydrogen",
@@ -857,8 +915,11 @@
         "gdpPdfAllPass": 0.328,
         "automationBenchPartialScore": 0.720081177397556,
         "terminalBenchScience": 0.152380952380952,
-        "briefcase": 1295.03,
-        "briefcaseSe": 5.227040816326533
+        "briefcase": 1294.97,
+        "briefcaseSe": 5.137755102040842,
+        "webdevFrontend": 1515.5209981790908,
+        "webdevFrontendSe": 48.273023153000416,
+        "scaled": 1
       },
       "listCostPerTask": 0.7979866055252406,
       "costEstimated": false,
@@ -867,7 +928,12 @@
         1.5,
         7.5
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "Gemini 4 Hydrogen (xHigh)",
+        "votes": 3364,
+        "scaled": true
+      }
     },
     {
       "model": "gemini-4-hydrogen",
@@ -884,8 +950,11 @@
         "gdpPdfAllPass": 0.3,
         "automationBenchPartialScore": 0.7443589447089903,
         "terminalBenchScience": 0.414285714285714,
-        "briefcase": 1495.93,
-        "briefcaseSe": 5.056122448979633
+        "briefcase": 1495.86,
+        "briefcaseSe": 4.992346938775494,
+        "webdevFrontend": 1707.0477363285402,
+        "webdevFrontendSe": 81.33876498893035,
+        "scaled": 1
       },
       "listCostPerTask": 1.8733140062520008,
       "costEstimated": false,
@@ -894,7 +963,12 @@
         1.5,
         7.5
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "Gemini 4 Hydrogen (xHigh)",
+        "votes": 3364,
+        "scaled": true
+      }
     },
     {
       "model": "gemini-4-hydrogen",
@@ -911,8 +985,10 @@
         "gdpPdfAllPass": 0.276,
         "automationBenchPartialScore": 0.7614416852922641,
         "terminalBenchScience": 0.495238095238095,
-        "briefcase": 1561.99,
-        "briefcaseSe": 5.09948979591837
+        "briefcase": 1562.77,
+        "briefcaseSe": 5.0561224489795755,
+        "webdevFrontend": 1725.712538874454,
+        "webdevFrontendSe": 5.84464484192504
       },
       "listCostPerTask": 3.1601590757006157,
       "costEstimated": false,
@@ -921,7 +997,11 @@
         1.5,
         7.5
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "Gemini 4 Hydrogen (xHigh)",
+        "votes": 3364
+      }
     },
     {
       "model": "gemini-4-neon",
@@ -938,8 +1018,11 @@
         "gdpPdfAllPass": 0.314,
         "automationBenchPartialScore": 0.7599496719970632,
         "terminalBenchScience": 0.271428571428571,
-        "briefcase": 1291.48,
-        "briefcaseSe": 4.7040816326530175
+        "briefcase": 1291.7,
+        "briefcaseSe": 5.04081632653061,
+        "webdevFrontend": 1478.6393077588434,
+        "webdevFrontendSe": 42.16628012152572,
+        "scaled": 1
       },
       "listCostPerTask": 0.8818959310856311,
       "costEstimated": false,
@@ -948,7 +1031,12 @@
         3,
         15
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "Gemini 4 Neon (xHigh)",
+        "votes": 3750,
+        "scaled": true
+      }
     },
     {
       "model": "gemini-4-neon",
@@ -965,8 +1053,11 @@
         "gdpPdfAllPass": 0.328,
         "automationBenchPartialScore": 0.7780512672067629,
         "terminalBenchScience": 0.547619047619048,
-        "briefcase": 1516.87,
-        "briefcaseSe": 5.1479591836734855
+        "briefcase": 1517.27,
+        "briefcaseSe": 4.640306122448994,
+        "webdevFrontend": 1652.0849626155286,
+        "webdevFrontendSe": 60.0693718878233,
+        "scaled": 1
       },
       "listCostPerTask": 1.9045555241044152,
       "costEstimated": false,
@@ -975,7 +1066,12 @@
         3,
         15
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "Gemini 4 Neon (xHigh)",
+        "votes": 3750,
+        "scaled": true
+      }
     },
     {
       "model": "gemini-4-neon",
@@ -992,8 +1088,11 @@
         "gdpPdfAllPass": 0.334,
         "automationBenchPartialScore": 0.792440904479822,
         "terminalBenchScience": 0.657142857142857,
-        "briefcase": 1627.62,
-        "briefcaseSe": 5.308673469387741
+        "briefcase": 1626.81,
+        "briefcaseSe": 5.153061224489807,
+        "webdevFrontend": 1762.1834095315824,
+        "webdevFrontendSe": 89.28739416924056,
+        "scaled": 1
       },
       "listCostPerTask": 3.7427499092845027,
       "costEstimated": false,
@@ -1002,7 +1101,12 @@
         3,
         15
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "Gemini 4 Neon (xHigh)",
+        "votes": 3750,
+        "scaled": true
+      }
     },
     {
       "model": "gemini-4-neon",
@@ -1019,8 +1123,10 @@
         "gdpPdfAllPass": 0.28,
         "automationBenchPartialScore": 0.7933804374911678,
         "terminalBenchScience": 0.7,
-        "briefcase": 1691.95,
-        "briefcaseSe": 5.107142857142852
+        "briefcase": 1691.39,
+        "briefcaseSe": 5.247448979591878,
+        "webdevFrontend": 1786.7041653403007,
+        "webdevFrontendSe": 5.684970897620973
       },
       "listCostPerTask": 6.444838101104699,
       "costEstimated": false,
@@ -1029,7 +1135,18 @@
         3,
         15
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "Gemini 4 Neon (xHigh)",
+        "votes": 3750
+      },
+      "designArena": {
+        "id": "gemini-4-neon",
+        "battles": 1185,
+        "score": 0.8551978496471061,
+        "se": 0.06906233552577563,
+        "named": false
+      }
     },
     {
       "model": "gpt-5.6-luna",
@@ -1042,10 +1159,10 @@
         "gdpPdfAllPass": 0.142,
         "automationBenchPartialScore": 0.11692162258271627,
         "mmmuPro": 0.739884393063584,
-        "briefcase": 743.77,
-        "briefcaseSe": 4.145408163265306,
-        "webdevFrontend": 1454.08871870492,
-        "webdevFrontendSe": 108.425981617946,
+        "briefcase": 743.78,
+        "briefcaseSe": 4.219387755102032,
+        "webdevFrontend": 1462.4880972104613,
+        "webdevFrontendSe": 96.9384395203111,
         "scaled": 1
       },
       "listCostPerTask": 0.018258314318058414,
@@ -1089,8 +1206,8 @@
       },
       "deprecated": true,
       "arena": {
-        "name": "gpt-5.6-luna-xhigh (codex-harness)",
-        "votes": 9668,
+        "name": "GPT-5.6 Luna (xHigh, Codex Harness)",
+        "votes": 9098,
         "scaled": true
       }
     },
@@ -1105,10 +1222,10 @@
         "gdpPdfAllPass": 0.152,
         "automationBenchPartialScore": 0.23074538803075942,
         "mmmuPro": 0.758381502890173,
-        "briefcase": 934.4,
-        "briefcaseSe": 3.823979591836737,
-        "webdevFrontend": 1463.3167003940214,
-        "webdevFrontendSe": 111.47879828253701,
+        "briefcase": 934.41,
+        "briefcaseSe": 3.732142857142856,
+        "webdevFrontend": 1470.7134971029009,
+        "webdevFrontendSe": 99.09422842565756,
         "scaled": 1
       },
       "listCostPerTask": 0.02898004015719975,
@@ -1152,8 +1269,8 @@
       },
       "deprecated": true,
       "arena": {
-        "name": "gpt-5.6-luna-xhigh (codex-harness)",
-        "votes": 9668,
+        "name": "GPT-5.6 Luna (xHigh, Codex Harness)",
+        "votes": 9098,
         "scaled": true
       }
     },
@@ -1168,10 +1285,10 @@
         "gdpPdfAllPass": 0.222,
         "automationBenchPartialScore": 0.3558794293060383,
         "mmmuPro": 0.775722543352601,
-        "briefcase": 1168.72,
-        "briefcaseSe": 3.647959183673458,
-        "webdevFrontend": 1516.55120586644,
-        "webdevFrontendSe": 132.03043674668888,
+        "briefcase": 1168.74,
+        "briefcaseSe": 3.7627551020408165,
+        "webdevFrontend": 1517.153496370607,
+        "webdevFrontendSe": 112.86097674938614,
         "scaled": 1
       },
       "listCostPerTask": 0.08171452087408325,
@@ -1215,8 +1332,8 @@
       },
       "deprecated": true,
       "arena": {
-        "name": "gpt-5.6-luna-xhigh (codex-harness)",
-        "votes": 9668,
+        "name": "GPT-5.6 Luna (xHigh, Codex Harness)",
+        "votes": 9098,
         "scaled": true
       }
     },
@@ -1231,10 +1348,10 @@
         "gdpPdfAllPass": 0.238,
         "automationBenchPartialScore": 0.42597767374285944,
         "mmmuPro": 0.785549132947977,
-        "briefcase": 1264.04,
-        "briefcaseSe": 3.701530612244954,
-        "webdevFrontend": 1515.8091551574698,
-        "webdevFrontendSe": 3.6519576532339446
+        "briefcase": 1264,
+        "briefcaseSe": 3.742346938775529,
+        "webdevFrontend": 1516.5190885341767,
+        "webdevFrontendSe": 3.716312970605507
       },
       "listCostPerTask": 0.15856071821854206,
       "costEstimated": true,
@@ -1277,8 +1394,8 @@
       },
       "deprecated": true,
       "arena": {
-        "name": "gpt-5.6-luna-xhigh (codex-harness)",
-        "votes": 9668
+        "name": "GPT-5.6 Luna (xHigh, Codex Harness)",
+        "votes": 9098
       }
     },
     {
@@ -1297,8 +1414,8 @@
         "automationBenchPartialScore": 0.5020861763756194,
         "mmmuPro": 0.785549132947977,
         "terminalBenchScience": 0.0333333333333333,
-        "briefcase": 1336.21,
-        "briefcaseSe": 3.7551020408163334
+        "briefcase": 1336.3,
+        "briefcaseSe": 3.3367346938775326
       },
       "listCostPerTask": 0.3440029187415267,
       "costEstimated": false,
@@ -1321,9 +1438,9 @@
         "automationBenchPartialScore": 0.4098567011344805,
         "mmmuPro": 0.809826589595376,
         "briefcase": 1044.01,
-        "briefcaseSe": 3.9464285714285783,
-        "webdevFrontend": 1456.6917496869326,
-        "webdevFrontendSe": 81.86822120503291,
+        "briefcaseSe": 3.8622448979592092,
+        "webdevFrontend": 1475.6137133455666,
+        "webdevFrontendSe": 75.14944255074423,
         "scaled": 1
       },
       "listCostPerTask": 0.5498821695317083,
@@ -1367,8 +1484,8 @@
       },
       "deprecated": true,
       "arena": {
-        "name": "gpt-5.6-sol-xhigh (codex-harness)",
-        "votes": 13475,
+        "name": "GPT-5.6 Sol (xHigh, Codex Harness)",
+        "votes": 14394,
         "scaled": true
       }
     },
@@ -1383,10 +1500,10 @@
         "gdpPdfAllPass": 0.262,
         "automationBenchPartialScore": 0.5132751158863986,
         "mmmuPro": 0.813872832369942,
-        "briefcase": 1238.41,
-        "briefcaseSe": 3.6301020408162734,
-        "webdevFrontend": 1552.7837756893125,
-        "webdevFrontendSe": 114.76373144892352,
+        "briefcase": 1238.32,
+        "briefcaseSe": 3.543367346938743,
+        "webdevFrontend": 1561.469787538498,
+        "webdevFrontendSe": 99.31693996408546,
         "scaled": 1
       },
       "listCostPerTask": 1.0653943058383326,
@@ -1430,8 +1547,8 @@
       },
       "deprecated": true,
       "arena": {
-        "name": "gpt-5.6-sol-xhigh (codex-harness)",
-        "votes": 13475,
+        "name": "GPT-5.6 Sol (xHigh, Codex Harness)",
+        "votes": 14394,
         "scaled": true
       }
     },
@@ -1446,10 +1563,10 @@
         "gdpPdfAllPass": 0.278,
         "automationBenchPartialScore": 0.5531220357393729,
         "mmmuPro": 0.81849710982659,
-        "briefcase": 1365.91,
-        "briefcaseSe": 3.829081632653059,
-        "webdevFrontend": 1598.8841092356715,
-        "webdevFrontendSe": 137.1627901703852,
+        "briefcase": 1366.07,
+        "briefcaseSe": 3.7857142857142647,
+        "webdevFrontend": 1600.6012263527607,
+        "webdevFrontendSe": 114.03355013285528,
         "scaled": 1
       },
       "listCostPerTask": 1.7046192466969359,
@@ -1493,8 +1610,8 @@
       },
       "deprecated": true,
       "arena": {
-        "name": "gpt-5.6-sol-xhigh (codex-harness)",
-        "votes": 13475,
+        "name": "GPT-5.6 Sol (xHigh, Codex Harness)",
+        "votes": 14394,
         "scaled": true
       }
     },
@@ -1509,10 +1626,10 @@
         "gdpPdfAllPass": 0.276,
         "automationBenchPartialScore": 0.5531167269326989,
         "mmmuPro": 0.826589595375723,
-        "briefcase": 1434.85,
-        "briefcaseSe": 3.948979591836739,
-        "webdevFrontend": 1625.2575613514516,
-        "webdevFrontendSe": 3.3558267718171804
+        "briefcase": 1434.81,
+        "briefcaseSe": 3.6122448979591466,
+        "webdevFrontend": 1622.2350701221526,
+        "webdevFrontendSe": 3.2078886013670287
       },
       "listCostPerTask": 2.4986771179199154,
       "costEstimated": true,
@@ -1555,8 +1672,15 @@
       },
       "deprecated": true,
       "arena": {
-        "name": "gpt-5.6-sol-xhigh (codex-harness)",
-        "votes": 13475
+        "name": "GPT-5.6 Sol (xHigh, Codex Harness)",
+        "votes": 14394
+      },
+      "designArena": {
+        "id": "gpt-5.6-sol-xhigh",
+        "battles": 3081,
+        "score": 0.6787046909082617,
+        "se": 0.06769421310128299,
+        "named": true
       }
     },
     {
@@ -1572,8 +1696,8 @@
         "automationBenchPartialScore": 0.6008114996276329,
         "mmmuPro": 0.834104046242775,
         "terminalBenchScience": 0.223809523809524,
-        "briefcase": 1474.62,
-        "briefcaseSe": 3.6147959183673657
+        "briefcase": 1474.65,
+        "briefcaseSe": 3.497448979591846
       },
       "listCostPerTask": 4.195089022064516,
       "costEstimated": true,
@@ -1630,9 +1754,9 @@
         "automationBenchPartialScore": 0.29106376138008166,
         "mmmuPro": 0.761271676300578,
         "briefcase": 1013.51,
-        "briefcaseSe": 3.693877551020413,
-        "webdevFrontend": 1446.330212934897,
-        "webdevFrontendSe": 82.96699589560653,
+        "briefcaseSe": 3.7091836734693784,
+        "webdevFrontend": 1454.24341433651,
+        "webdevFrontendSe": 74.28401465217799,
         "scaled": 1
       },
       "listCostPerTask": 0.385744919221001,
@@ -1669,8 +1793,8 @@
       },
       "deprecated": true,
       "arena": {
-        "name": "gpt-5.6-terra-xhigh (codex-harness)",
-        "votes": 10276,
+        "name": "GPT-5.6 Terra (xHigh, Codex Harness)",
+        "votes": 11666,
         "scaled": true
       }
     },
@@ -1688,9 +1812,9 @@
         "automationBenchPartialScore": 0.3353604038418497,
         "mmmuPro": 0.767630057803468,
         "briefcase": 1039.48,
-        "briefcaseSe": 3.6173469387754684,
-        "webdevFrontend": 1446.64502052962,
-        "webdevFrontendSe": 82.81894006693696,
+        "briefcaseSe": 3.653061224489838,
+        "webdevFrontend": 1454.5252056114623,
+        "webdevFrontendSe": 74.13742275403897,
         "scaled": 1
       },
       "listCostPerTask": 0.4896464428763015,
@@ -1727,8 +1851,8 @@
       },
       "deprecated": true,
       "arena": {
-        "name": "gpt-5.6-terra-xhigh (codex-harness)",
-        "votes": 10276,
+        "name": "GPT-5.6 Terra (xHigh, Codex Harness)",
+        "votes": 11666,
         "scaled": true
       }
     },
@@ -1745,10 +1869,10 @@
         "gdpPdfAllPass": 0.208,
         "automationBenchPartialScore": 0.42020382951827845,
         "mmmuPro": 0.790751445086705,
-        "briefcase": 1200.14,
-        "briefcaseSe": 3.5178571428571335,
-        "webdevFrontend": 1463.1057850480959,
-        "webdevFrontendSe": 86.78331486414342,
+        "briefcase": 1200.25,
+        "briefcaseSe": 3.7959183673469665,
+        "webdevFrontend": 1469.1830831458738,
+        "webdevFrontendSe": 76.88416819993485,
         "scaled": 1
       },
       "listCostPerTask": 0.9021952428506019,
@@ -1785,8 +1909,8 @@
       },
       "deprecated": true,
       "arena": {
-        "name": "gpt-5.6-terra-xhigh (codex-harness)",
-        "votes": 10276,
+        "name": "GPT-5.6 Terra (xHigh, Codex Harness)",
+        "votes": 11666,
         "scaled": true
       }
     },
@@ -1803,10 +1927,10 @@
         "gdpPdfAllPass": 0.246,
         "automationBenchPartialScore": 0.47136313405977687,
         "mmmuPro": 0.794797687861272,
-        "briefcase": 1327.61,
-        "briefcaseSe": 3.780612244897943,
-        "webdevFrontend": 1522.6487408998541,
-        "webdevFrontendSe": 3.627525413555956
+        "briefcase": 1327.72,
+        "briefcaseSe": 3.647959183673458,
+        "webdevFrontend": 1520.7988968318805,
+        "webdevFrontendSe": 3.442846473919013
       },
       "listCostPerTask": 1.6870223497594214,
       "costEstimated": true,
@@ -1842,8 +1966,15 @@
       },
       "deprecated": true,
       "arena": {
-        "name": "gpt-5.6-terra-xhigh (codex-harness)",
-        "votes": 10276
+        "name": "GPT-5.6 Terra (xHigh, Codex Harness)",
+        "votes": 11666
+      },
+      "designArena": {
+        "id": "gpt-5.6-terra",
+        "battles": 3915,
+        "score": 0.45010155291668236,
+        "se": 0.0673620577547225,
+        "named": false
       }
     },
     {
@@ -1862,8 +1993,8 @@
         "automationBenchPartialScore": 0.5964995802534495,
         "mmmuPro": 0.806936416184971,
         "terminalBenchScience": 0.138095238095238,
-        "briefcase": 1331.06,
-        "briefcaseSe": 3.4770408163265003
+        "briefcase": 1331.28,
+        "briefcaseSe": 3.6224489795918484
       },
       "listCostPerTask": 3.8675021122192863,
       "costEstimated": false,
@@ -1890,10 +2021,10 @@
         "automationBenchPartialScore": 0.12049187272690505,
         "mmmuPro": 0.759537572254335,
         "terminalBenchScience": 0.00952380952380952,
-        "briefcase": 744.15,
-        "briefcaseSe": 4.632653061224482,
-        "webdevFrontend": 918.7179894963231,
-        "webdevFrontendSe": 108.55089301445976,
+        "briefcase": 744.16,
+        "briefcaseSe": 4.515306122448962,
+        "webdevFrontend": 950.7878397711052,
+        "webdevFrontendSe": 108.08844780058025,
         "scaled": 1
       },
       "listCostPerTask": 0.005570110588520392,
@@ -1905,8 +2036,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "gpt-6-luna-max",
-        "votes": 13825,
+        "name": "GPT-6 Luna (Max)",
+        "votes": 27498,
         "scaled": true
       }
     },
@@ -1926,10 +2057,10 @@
         "automationBenchPartialScore": 0.4046136879135791,
         "mmmuPro": 0.778612716763006,
         "terminalBenchScience": 0.0142857142857143,
-        "briefcase": 1095.66,
-        "briefcaseSe": 4.114795918367375,
-        "webdevFrontend": 1299.57109252936,
-        "webdevFrontendSe": 63.999844769161136,
+        "briefcase": 1095.74,
+        "briefcaseSe": 4.262755102040826,
+        "webdevFrontend": 1325.8413005549332,
+        "webdevFrontendSe": 61.63651430804598,
         "scaled": 1
       },
       "listCostPerTask": 0.04587822293141405,
@@ -1941,8 +2072,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "gpt-6-luna-max",
-        "votes": 13825,
+        "name": "GPT-6 Luna (Max)",
+        "votes": 27498,
         "scaled": true
       }
     },
@@ -1962,10 +2093,10 @@
         "automationBenchPartialScore": 0.4782449139916615,
         "mmmuPro": 0.77514450867052,
         "terminalBenchScience": 0.0285714285714286,
-        "briefcase": 1182.61,
-        "briefcaseSe": 4.0306122448980055,
-        "webdevFrontend": 1414.8186509633827,
-        "webdevFrontendSe": 69.99662814878144,
+        "briefcase": 1182.57,
+        "briefcaseSe": 3.7678571428571384,
+        "webdevFrontend": 1435.1469983035913,
+        "webdevFrontendSe": 65.14589615309337,
         "scaled": 1
       },
       "listCostPerTask": 0.08449759856565832,
@@ -1977,8 +2108,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "gpt-6-luna-max",
-        "votes": 13825,
+        "name": "GPT-6 Luna (Max)",
+        "votes": 27498,
         "scaled": true
       }
     },
@@ -1998,10 +2129,10 @@
         "automationBenchPartialScore": 0.47800686767566575,
         "mmmuPro": 0.797109826589595,
         "terminalBenchScience": 0.0523809523809524,
-        "briefcase": 1232.83,
-        "briefcaseSe": 4.173469387755077,
-        "webdevFrontend": 1442.7421205359954,
-        "webdevFrontendSe": 74.26436890595369,
+        "briefcase": 1232.81,
+        "briefcaseSe": 4.058673469387718,
+        "webdevFrontend": 1460.982435481138,
+        "webdevFrontendSe": 68.29218329885089,
         "scaled": 1
       },
       "listCostPerTask": 0.13504468508470946,
@@ -2013,8 +2144,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "gpt-6-luna-max",
-        "votes": 13825,
+        "name": "GPT-6 Luna (Max)",
+        "votes": 27498,
         "scaled": true
       }
     },
@@ -2034,10 +2165,10 @@
         "automationBenchPartialScore": 0.5316814034483175,
         "mmmuPro": 0.796531791907514,
         "terminalBenchScience": 0.0857142857142857,
-        "briefcase": 1334.81,
-        "briefcaseSe": 4.283163265306113,
-        "webdevFrontend": 1587.599861131903,
-        "webdevFrontendSe": 3.4879188258581366
+        "briefcase": 1334.86,
+        "briefcaseSe": 4.061224489795937,
+        "webdevFrontend": 1588.5298957134532,
+        "webdevFrontendSe": 3.0702318012724477
       },
       "listCostPerTask": 0.20377026395429326,
       "costEstimated": false,
@@ -2048,8 +2179,15 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "gpt-6-luna-max",
-        "votes": 13825
+        "name": "GPT-6 Luna (Max)",
+        "votes": 27498
+      },
+      "designArena": {
+        "id": "gpt-6-luna",
+        "battles": 1056,
+        "score": 0.5390263390704798,
+        "se": 0.06977717922717244,
+        "named": false
       }
     },
     {
@@ -2068,8 +2206,11 @@
         "automationBenchPartialScore": 0.5624828754079192,
         "mmmuPro": 0.82485549132948,
         "terminalBenchScience": 0.0761904761904762,
-        "briefcase": 1031.46,
-        "briefcaseSe": 4.778061224489801
+        "briefcase": 1031.57,
+        "briefcaseSe": 4.882653061224516,
+        "webdevFrontend": 1375.932471610978,
+        "webdevFrontendSe": 40.39839879130507,
+        "scaled": 1
       },
       "listCostPerTask": 0.07133756205169729,
       "costEstimated": false,
@@ -2078,7 +2219,12 @@
         1,
         5
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "GPT-6.1 Terra (Max)",
+        "votes": 5635,
+        "scaled": true
+      }
     },
     {
       "model": "gpt-6.1-terra",
@@ -2096,8 +2242,11 @@
         "automationBenchPartialScore": 0.5780171778957812,
         "mmmuPro": 0.827745664739884,
         "terminalBenchScience": 0.247619047619048,
-        "briefcase": 1193.22,
-        "briefcaseSe": 4.8392857142857215
+        "briefcase": 1193.21,
+        "briefcaseSe": 4.632653061224511,
+        "webdevFrontend": 1521.3128049733457,
+        "webdevFrontendSe": 46.033189765283765,
+        "scaled": 1
       },
       "listCostPerTask": 0.16880458238389412,
       "costEstimated": false,
@@ -2106,7 +2255,12 @@
         1,
         5
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "GPT-6.1 Terra (Max)",
+        "votes": 5635,
+        "scaled": true
+      }
     },
     {
       "model": "gpt-6.1-terra",
@@ -2124,8 +2278,11 @@
         "automationBenchPartialScore": 0.584605963496433,
         "mmmuPro": 0.838150289017341,
         "terminalBenchScience": 0.333333333333333,
-        "briefcase": 1264.15,
-        "briefcaseSe": 4.502551020408187
+        "briefcase": 1264.33,
+        "briefcaseSe": 4.515306122448991,
+        "webdevFrontend": 1592.3702658787645,
+        "webdevFrontendSe": 53.57197668535764,
+        "scaled": 1
       },
       "listCostPerTask": 0.2592796466169722,
       "costEstimated": false,
@@ -2134,7 +2291,12 @@
         1,
         5
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "GPT-6.1 Terra (Max)",
+        "votes": 5635,
+        "scaled": true
+      }
     },
     {
       "model": "gpt-6.1-terra",
@@ -2152,8 +2314,11 @@
         "automationBenchPartialScore": 0.5992855956353923,
         "mmmuPro": 0.838150289017341,
         "terminalBenchScience": 0.419047619047619,
-        "briefcase": 1331.58,
-        "briefcaseSe": 4.489795918367382
+        "briefcase": 1331.84,
+        "briefcaseSe": 4.714285714285719,
+        "webdevFrontend": 1605.6567327580976,
+        "webdevFrontendSe": 55.39389184583192,
+        "scaled": 1
       },
       "listCostPerTask": 0.40068900166662513,
       "costEstimated": false,
@@ -2162,7 +2327,12 @@
         1,
         5
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "GPT-6.1 Terra (Max)",
+        "votes": 5635,
+        "scaled": true
+      }
     },
     {
       "model": "gpt-6.1-terra",
@@ -2180,8 +2350,10 @@
         "automationBenchPartialScore": 0.6016762327257726,
         "mmmuPro": 0.846820809248555,
         "terminalBenchScience": 0.576190476190476,
-        "briefcase": 1396.13,
-        "briefcaseSe": 4.492346938775484
+        "briefcase": 1396.21,
+        "briefcaseSe": 4.9821428571428505,
+        "webdevFrontend": 1700.4907671833612,
+        "webdevFrontendSe": 4.736634527337893
       },
       "listCostPerTask": 0.961108031081634,
       "costEstimated": false,
@@ -2190,7 +2362,11 @@
         1,
         5
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "GPT-6.1 Terra (Max)",
+        "votes": 5635
+      }
     },
     {
       "model": "gpt-6.2-astra",
@@ -2208,8 +2384,11 @@
         "automationBenchPartialScore": 0.6857271977314532,
         "mmmuPro": 0.850867052023121,
         "terminalBenchScience": 0.509523809523809,
-        "briefcase": 1038.53,
-        "briefcaseSe": 4.877551020408194
+        "briefcase": 1038.49,
+        "briefcaseSe": 4.721938775510202,
+        "webdevFrontend": 1603.0275857702163,
+        "webdevFrontendSe": 52.37916475008153,
+        "scaled": 1
       },
       "listCostPerTask": 0.661705400010306,
       "costEstimated": false,
@@ -2218,7 +2397,12 @@
         8,
         40
       ],
-      "deprecated": true
+      "deprecated": true,
+      "arena": {
+        "name": "GPT-6.2 Astra (Max)",
+        "votes": 3224,
+        "scaled": true
+      }
     },
     {
       "model": "gpt-6.2-astra",
@@ -2236,8 +2420,11 @@
         "automationBenchPartialScore": 0.7283488043087559,
         "mmmuPro": 0.861271676300578,
         "terminalBenchScience": 0.747619047619048,
-        "briefcase": 1405.67,
-        "briefcaseSe": 4.80867346938779
+        "briefcase": 1405.63,
+        "briefcaseSe": 4.709183673469397,
+        "webdevFrontend": 1767.0830061343563,
+        "webdevFrontendSe": 91.87997459693052,
+        "scaled": 1
       },
       "listCostPerTask": 1.6176877362867854,
       "costEstimated": false,
@@ -2246,7 +2433,12 @@
         8,
         40
       ],
-      "deprecated": true
+      "deprecated": true,
+      "arena": {
+        "name": "GPT-6.2 Astra (Max)",
+        "votes": 3224,
+        "scaled": true
+      }
     },
     {
       "model": "gpt-6.2-astra",
@@ -2264,8 +2456,11 @@
         "automationBenchPartialScore": 0.7601806664137661,
         "mmmuPro": 0.876878612716763,
         "terminalBenchScience": 0.752380952380952,
-        "briefcase": 1562.41,
-        "briefcaseSe": 4.6964285714285925
+        "briefcase": 1562.7,
+        "briefcaseSe": 4.502551020408129,
+        "webdevFrontend": 1798.5878269441544,
+        "webdevFrontendSe": 104.85211993124548,
+        "scaled": 1
       },
       "listCostPerTask": 2.073874957362806,
       "costEstimated": false,
@@ -2274,7 +2469,12 @@
         8,
         40
       ],
-      "deprecated": true
+      "deprecated": true,
+      "arena": {
+        "name": "GPT-6.2 Astra (Max)",
+        "votes": 3224,
+        "scaled": true
+      }
     },
     {
       "model": "gpt-6.2-astra",
@@ -2292,8 +2492,11 @@
         "automationBenchPartialScore": 0.7605659882991926,
         "mmmuPro": 0.879190751445087,
         "terminalBenchScience": 0.785714285714286,
-        "briefcase": 1588.85,
-        "briefcaseSe": 4.744897959183651
+        "briefcase": 1589.04,
+        "briefcaseSe": 4.645408163265316,
+        "webdevFrontend": 1864.289678948317,
+        "webdevFrontendSe": 141.249032287997,
+        "scaled": 1
       },
       "listCostPerTask": 2.5211433764120375,
       "costEstimated": false,
@@ -2302,7 +2505,12 @@
         8,
         40
       ],
-      "deprecated": true
+      "deprecated": true,
+      "arena": {
+        "name": "GPT-6.2 Astra (Max)",
+        "votes": 3224,
+        "scaled": true
+      }
     },
     {
       "model": "gpt-6.2-astra",
@@ -2320,8 +2528,10 @@
         "automationBenchPartialScore": 0.7724838304241671,
         "mmmuPro": 0.894797687861272,
         "terminalBenchScience": 0.780952380952381,
-        "briefcase": 1636.97,
-        "briefcaseSe": 5.3367346938775695
+        "briefcase": 1637.72,
+        "briefcaseSe": 4.992346938775494,
+        "webdevFrontend": 1799.4132523536873,
+        "webdevFrontendSe": 6.32618032639118
       },
       "listCostPerTask": 3.9979061566801852,
       "costEstimated": false,
@@ -2330,7 +2540,18 @@
         8,
         40
       ],
-      "deprecated": true
+      "deprecated": true,
+      "arena": {
+        "name": "GPT-6.2 Astra (Max)",
+        "votes": 3224
+      },
+      "designArena": {
+        "id": "gpt-6.2-astra-max",
+        "battles": 721,
+        "score": 0.9247524354788006,
+        "se": 0.07031690242857347,
+        "named": true
+      }
     },
     {
       "model": "gpt-6.2-sol",
@@ -2347,8 +2568,11 @@
         "gdpPdfAllPass": 0.286,
         "automationBenchPartialScore": 0.6323411367140339,
         "terminalBenchScience": 0.371428571428571,
-        "briefcase": 1229.97,
-        "briefcaseSe": 5.3163265306122245
+        "briefcase": 1229.93,
+        "briefcaseSe": 5.073979591836702,
+        "webdevFrontend": 1543.9095297810647,
+        "webdevFrontendSe": 48.02038199943227,
+        "scaled": 1
       },
       "listCostPerTask": 0.18358471526572703,
       "costEstimated": false,
@@ -2357,7 +2581,12 @@
         2,
         10
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "GPT-6.2 Sol (Max)",
+        "votes": 3288,
+        "scaled": true
+      }
     },
     {
       "model": "gpt-6.2-sol",
@@ -2374,8 +2603,11 @@
         "gdpPdfAllPass": 0.292,
         "automationBenchPartialScore": 0.7028139746749251,
         "terminalBenchScience": 0.604761904761905,
-        "briefcase": 1492.43,
-        "briefcaseSe": 4.964285714285723
+        "briefcase": 1492.06,
+        "briefcaseSe": 5.071428571428541,
+        "webdevFrontend": 1703.3605456772268,
+        "webdevFrontendSe": 74.92954999690738,
+        "scaled": 1
       },
       "listCostPerTask": 0.40605590960076604,
       "costEstimated": false,
@@ -2384,7 +2616,12 @@
         2,
         10
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "GPT-6.2 Sol (Max)",
+        "votes": 3288,
+        "scaled": true
+      }
     },
     {
       "model": "gpt-6.2-sol",
@@ -2401,8 +2638,11 @@
         "gdpPdfAllPass": 0.288,
         "automationBenchPartialScore": 0.6985330673395808,
         "terminalBenchScience": 0.676190476190476,
-        "briefcase": 1535.71,
-        "briefcaseSe": 5.048469387755093
+        "briefcase": 1536.08,
+        "briefcaseSe": 5.0280612244898055,
+        "webdevFrontend": 1722.8260350765095,
+        "webdevFrontendSe": 80.20335133629148,
+        "scaled": 1
       },
       "listCostPerTask": 0.563644652221075,
       "costEstimated": false,
@@ -2411,7 +2651,12 @@
         2,
         10
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "GPT-6.2 Sol (Max)",
+        "votes": 3288,
+        "scaled": true
+      }
     },
     {
       "model": "gpt-6.2-sol",
@@ -2428,8 +2673,11 @@
         "gdpPdfAllPass": 0.284,
         "automationBenchPartialScore": 0.705524736092306,
         "terminalBenchScience": 0.666666666666667,
-        "briefcase": 1569.99,
-        "briefcaseSe": 5.061224489795956
+        "briefcase": 1570.63,
+        "briefcaseSe": 4.8341836734694,
+        "webdevFrontend": 1726.1288017479435,
+        "webdevFrontendSe": 81.58741526484906,
+        "scaled": 1
       },
       "listCostPerTask": 0.6479676730055945,
       "costEstimated": false,
@@ -2438,7 +2686,12 @@
         2,
         10
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "GPT-6.2 Sol (Max)",
+        "votes": 3288,
+        "scaled": true
+      }
     },
     {
       "model": "gpt-6.2-sol",
@@ -2455,8 +2708,10 @@
         "gdpPdfAllPass": 0.3,
         "automationBenchPartialScore": 0.7127833267998683,
         "terminalBenchScience": 0.676190476190476,
-        "briefcase": 1607.18,
-        "briefcaseSe": 4.992346938775494
+        "briefcase": 1608.3,
+        "briefcaseSe": 5.017857142857162,
+        "webdevFrontend": 1782.0058281004935,
+        "webdevFrontendSe": 6.288214453439298
       },
       "listCostPerTask": 1.014379970300768,
       "costEstimated": false,
@@ -2465,7 +2720,11 @@
         2,
         10
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "GPT-6.2 Sol (Max)",
+        "votes": 3288
+      }
     },
     {
       "model": "gpt-6.3-astra",
@@ -2483,8 +2742,11 @@
         "automationBenchPartialScore": 0.6478992833244388,
         "mmmuPro": 0.855491329479769,
         "terminalBenchScience": 0.419047619047619,
-        "briefcase": 1168.4,
-        "briefcaseSe": 5.670918367346886
+        "briefcase": 1168.33,
+        "briefcaseSe": 5.413265306122456,
+        "webdevFrontend": 1554.6742229194992,
+        "webdevFrontendSe": 47.58472163689522,
+        "scaled": 1
       },
       "listCostPerTask": 0.3853994194389304,
       "costEstimated": false,
@@ -2493,7 +2755,12 @@
         8,
         40
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "GPT-6.3 Astra (Max)",
+        "votes": 1442,
+        "scaled": true
+      }
     },
     {
       "model": "gpt-6.3-astra",
@@ -2511,8 +2778,11 @@
         "automationBenchPartialScore": 0.7231829635089111,
         "mmmuPro": 0.857225433526012,
         "terminalBenchScience": 0.733333333333333,
-        "briefcase": 1485.57,
-        "briefcaseSe": 5.367346938775501
+        "briefcase": 1485.98,
+        "briefcaseSe": 5.645408163265276,
+        "webdevFrontend": 1833.0016172938176,
+        "webdevFrontendSe": 124.01308965988623,
+        "scaled": 1
       },
       "listCostPerTask": 1.0135746106825076,
       "costEstimated": false,
@@ -2521,7 +2791,12 @@
         8,
         40
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "GPT-6.3 Astra (Max)",
+        "votes": 1442,
+        "scaled": true
+      }
     },
     {
       "model": "gpt-6.3-astra",
@@ -2539,8 +2814,11 @@
         "automationBenchPartialScore": 0.740688687058994,
         "mmmuPro": 0.871676300578035,
         "terminalBenchScience": 0.780952380952381,
-        "briefcase": 1643.49,
-        "briefcaseSe": 5.6224489795918275
+        "briefcase": 1644.31,
+        "briefcaseSe": 5.390306122449007,
+        "webdevFrontend": 1877.9111314013462,
+        "webdevFrontendSe": 152.53619144528918,
+        "scaled": 1
       },
       "listCostPerTask": 1.9509681150025477,
       "costEstimated": false,
@@ -2549,7 +2827,12 @@
         8,
         40
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "GPT-6.3 Astra (Max)",
+        "votes": 1442,
+        "scaled": true
+      }
     },
     {
       "model": "gpt-6.3-astra",
@@ -2567,8 +2850,11 @@
         "automationBenchPartialScore": 0.7470701448242315,
         "mmmuPro": 0.877456647398844,
         "terminalBenchScience": 0.79047619047619,
-        "briefcase": 1689.62,
-        "briefcaseSe": 5.56887755102039
+        "briefcase": 1689.2,
+        "briefcaseSe": 5.803571428571429,
+        "webdevFrontend": 1907.4322816466704,
+        "webdevFrontendSe": 175.52425772676608,
+        "scaled": 1
       },
       "listCostPerTask": 2.737131988448035,
       "costEstimated": false,
@@ -2577,7 +2863,12 @@
         8,
         40
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "GPT-6.3 Astra (Max)",
+        "votes": 1442,
+        "scaled": true
+      }
     },
     {
       "model": "gpt-6.3-astra",
@@ -2595,8 +2886,10 @@
         "automationBenchPartialScore": 0.7616766210177293,
         "mmmuPro": 0.884971098265896,
         "terminalBenchScience": 0.828571428571429,
-        "briefcase": 1752.5,
-        "briefcaseSe": 6.227040816326552
+        "briefcase": 1751.67,
+        "briefcaseSe": 6.153061224489768,
+        "webdevFrontend": 1993.2099651139106,
+        "webdevFrontendSe": 11.954466239305768
       },
       "listCostPerTask": 6.130935592778814,
       "costEstimated": false,
@@ -2605,7 +2898,18 @@
         8,
         40
       ],
-      "deprecated": false
+      "deprecated": false,
+      "arena": {
+        "name": "GPT-6.3 Astra (Max)",
+        "votes": 1442
+      },
+      "designArena": {
+        "id": "gpt-6.3-astra-max",
+        "battles": 753,
+        "score": 0.967104705128299,
+        "se": 0.0695979083503074,
+        "named": true
+      }
     },
     {
       "model": "grok-4.7",
@@ -2623,10 +2927,10 @@
         "automationBenchPartialScore": 0.5673837407466283,
         "mmmuPro": 0.78150289017341,
         "terminalBenchScience": 0.0476190476190476,
-        "briefcase": 1489.34,
-        "briefcaseSe": 4.357142857142839,
-        "webdevFrontend": 1491.4175329396826,
-        "webdevFrontendSe": 72.74197676159275,
+        "briefcase": 1489.16,
+        "briefcaseSe": 4.117346938775536,
+        "webdevFrontend": 1513.4575380243882,
+        "webdevFrontendSe": 66.76507642410347,
         "scaled": 1
       },
       "listCostPerTask": 3.718763707889427,
@@ -2638,8 +2942,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "grok-4.7-xhigh",
-        "votes": 3598,
+        "name": "Grok 4.7 (xHigh)",
+        "votes": 8562,
         "scaled": true
       }
     },
@@ -2658,10 +2962,10 @@
         "gdpPdfAllPass": 0.223,
         "automationBenchPartialScore": 0.601288735239047,
         "terminalBenchScience": 0.0714285714285714,
-        "briefcase": 1556.8449999999998,
-        "briefcaseSe": 4.145408163265307,
-        "webdevFrontend": 1562.9684478060617,
-        "webdevFrontendSe": 88.09968468651581,
+        "briefcase": 1556.8400000000001,
+        "briefcaseSe": 3.9910714285714244,
+        "webdevFrontend": 1577.9029997222801,
+        "webdevFrontendSe": 77.61773622407019,
         "scaled": 1
       },
       "listCostPerTask": 6.554876909024303,
@@ -2673,8 +2977,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "grok-4.7-xhigh",
-        "votes": 3598,
+        "name": "Grok 4.7 (xHigh)",
+        "votes": 8562,
         "scaled": true
       }
     },
@@ -2693,10 +2997,10 @@
         "gdpPdfAllPass": 0.232,
         "automationBenchPartialScore": 0.6351937297314658,
         "terminalBenchScience": 0.0952380952380952,
-        "briefcase": 1624.35,
-        "briefcaseSe": 3.9336734693877737,
-        "webdevFrontend": 1644.8707279626176,
-        "webdevFrontendSe": 116.95376488196422,
+        "briefcase": 1624.52,
+        "briefcaseSe": 3.8647959183673124,
+        "webdevFrontend": 1647.8074333736135,
+        "webdevFrontendSe": 96.15971569827646,
         "scaled": 1
       },
       "listCostPerTask": 9.39099011015918,
@@ -2708,8 +3012,8 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "grok-4.7-xhigh",
-        "votes": 3598,
+        "name": "Grok 4.7 (xHigh)",
+        "votes": 8562,
         "scaled": true
       }
     },
@@ -2728,10 +3032,10 @@
         "gdpPdfAllPass": 0.2,
         "automationBenchPartialScore": 0.6555835148969458,
         "terminalBenchScience": 0.114285714285714,
-        "briefcase": 1629.73,
-        "briefcaseSe": 3.9464285714285783,
-        "webdevFrontend": 1660.009624161157,
-        "webdevFrontendSe": 5.8570217186220175
+        "briefcase": 1630.02,
+        "briefcaseSe": 3.9515306122449005,
+        "webdevFrontend": 1660.1606715869884,
+        "webdevFrontendSe": 3.9628951374748675
       },
       "listCostPerTask": 12.425368954933209,
       "costEstimated": false,
@@ -2742,14 +3046,14 @@
       ],
       "deprecated": false,
       "arena": {
-        "name": "grok-4.7-xhigh",
-        "votes": 3598
+        "name": "Grok 4.7 (xHigh)",
+        "votes": 8562
       }
     }
   ],
   "frontier": {
-    "snapshot": "2026-12-15",
-    "rows": 141,
+    "snapshot": "2026-12-16",
+    "rows": 139,
     "best": {
       "terminalBench41": 0.681818181818182,
       "frontierCode20": 0.491275757575758,
@@ -2760,31 +3064,41 @@
       "automationBenchPartialScore": 0.7933804374911678,
       "mmmuPro": 0.892485549132948,
       "terminalBenchScience": 0.828571428571429,
-      "briefcase": 1804.66
+      "briefcase": 1804.35
     },
     "arena": {
       "webdevFrontend": {
         "url": "https://arena.ai/leaderboard/code/webdev/frontend",
-        "snapshot": "2026-10-14",
-        "models": 142,
-        "median": 1454.6907681910043,
-        "top": 1854.16568604211
+        "snapshot": "2026-12-16",
+        "models": 172,
+        "median": 1504.6012738696502,
+        "top": 1993.2099651139106
       },
       "briefcase": {
         "url": "https://artificialanalysis.ai/leaderboards/models",
-        "snapshot": "2026-12-15",
-        "models": 141,
-        "median": 1433.36,
-        "top": 1804.66
+        "snapshot": "2026-12-16",
+        "models": 139,
+        "median": 1434.22,
+        "top": 1804.35
+      },
+      "designArena": {
+        "url": "https://intelligence.ai/leaderboard/code/webapps",
+        "snapshot": "2026-12-16",
+        "models": 65,
+        "median": 1182,
+        "top": 1361,
+        "pairs": 45,
+        "offset": -0.03289529487170095,
+        "spread": 0.06638018675471606
       }
     },
     "work": {
       "coding": 0.9773934226539064,
       "research": 0.9084141297288907,
-      "tooling": 0.9649247124965039,
+      "tooling": 0.9647224439248276,
       "review": 1.0,
       "visual": 1.0
     },
-    "costRatio": 0.868941901078729
+    "costRatio": 0.8690045598257781
   }
 }
