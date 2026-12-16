@@ -41,7 +41,29 @@ The script reads it once a day and matches a row by model and effort, such as
 `claude-sonnet-5.5-high`. Report entries that ran in a vendor's harness, such
 as `(codex-harness)`, since the harness affects the result. When the board
 cannot be read, such as behind a Cloudflare challenge, the script uses the
-latest cached board and says so; report its date.
+latest cached board and says so. Then open the board in a browser, save its
+page source once the ratings have loaded, and run
+`scripts/model_stats.py arena <page>` before refreshing. If that also fails,
+report the cached board's date.
+
+DesignArena's Website (Frontend, Agentic) board,
+<https://intelligence.ai/leaderboard/code/webapps>, checks the visual score
+and stands in for missing entries. It runs the same kind of blind human vote
+on multi-file React frontends, but names an effort for few models. The script
+reads its public API once a day and bridges it to WebDev Arena through the
+models both boards list. It adds the median difference between their win-rate
+shares, and adds the spread of those differences to its uncertainty. An entry
+that names no effort is paired with a model only when WebDev Arena lists that
+model at one effort. DesignArena never sets a score while WebDev Arena's
+board is current:
+
+- a row's visual basis reports DesignArena's bridged score beside WebDev
+  Arena's, and the setup analysis lists rows where the two differ by more
+  than their combined intervals; report them, with whether DesignArena named
+  the effort;
+- when WebDev Arena's board is not today's, a row WebDev Arena lacks, and that
+  DesignArena lists at that effort, is rated from DesignArena's bridged score,
+  and lower efforts are scaled from it as usual. Report every such row.
 
 ## Workflow
 

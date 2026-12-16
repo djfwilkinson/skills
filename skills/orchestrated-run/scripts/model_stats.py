@@ -5,6 +5,7 @@ model_stats.py find NAME
 model_stats.py add MODEL EFFORT PROVIDER "SOURCE@EFFORT" [--db PATH]
 model_stats.py add MODEL EFFORT PROVIDER --result KEY=VALUE... [price=IN/OUT] [--db PATH]
 model_stats.py refresh [--db PATH]
+model_stats.py arena PAGE [KEY]
 
 find lists the leaderboard's rows whose name contains NAME; the leaderboard
 drops deprecated models, but add and refresh still read them from their model
@@ -17,7 +18,12 @@ Artificial Analysis does not list. refresh re-reads every row from its source
 and recomputes the frontier from all current Artificial Analysis rows, keeping
 a row's bridged scores and costs where its source still lacks them. The
 database defaults to the skill's templates/models.json. Artificial Analysis
-data is cached once a day in ~/.agent-runs/model-stats/.
+and arena data is cached once a day in ~/.agent-runs/model-stats/. arena
+caches today's arena board, default webdevFrontend, from PAGE, its page source
+saved from a browser after the board has loaded, for when the board refuses
+the script. refresh and add also read DesignArena's frontend board, bridged to
+WebDev Arena, to check each visual score and to rate rows WebDev Arena lacks
+when its board is not today's.
 """
 import datetime, json, math, re, statistics, sys, urllib.error, urllib.request
 from pathlib import Path
@@ -27,6 +33,8 @@ from model_setup import (SKILL, AGENT_RUNS, AA_ELO, ARENA, SUPPORT, TASKS, WORK,
 
 URL = "https://artificialanalysis.ai/leaderboards/models"
 ARENA_URL = {"webdevFrontend": "https://arena.ai/leaderboard/code/webdev/frontend"}
+DESIGN_URL = "https://intelligence.ai/api/leaderboard?arenaType=agents&category=agon_webapps"
+DESIGN_PAGE = "https://intelligence.ai/leaderboard/code/webapps"
 MODEL_URL = "https://artificialanalysis.ai/models/"
 CACHE = AGENT_RUNS / "model-stats"
 EFFORTS = ["non-reasoning", "low", "medium", "high", "xhigh", "max"]
@@ -39,10 +47,13 @@ BOARD = {"terminalbench-4-1": "terminalBench41", "frontiercode-2-0": "frontierCo
          "terminal-bench-science": "terminalBenchScience", "mmmu-pro": "mmmuPro"}
 
 
+def flight(html):
+    return "".join(json.loads(f'"{m}"') for m in re.findall(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)', html))
+
+
 def page(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    html = urllib.request.urlopen(req, timeout=60).read().decode()
-    return "".join(json.loads(f'"{m}"') for m in re.findall(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)', html))
+    return flight(urllib.request.urlopen(req, timeout=60).read().decode())
 
 
 def objects(text, marker, keep):
@@ -127,12 +138,16 @@ def model_page(slug):
     return json.loads(path.read_text())
 
 
+def arena_ratings(text):
+    return {o["modelDisplayName"]: o for o in objects(text, '"ratingUpper"',
+                                                      lambda o: {"modelDisplayName", "rating", "ratingUpper", "ratingLower", "votes"} <= set(o))}
+
+
 def arena_board(key):
     path = CACHE / f"arena-{key}-{datetime.date.today()}.json"
     if not path.exists():
         try:
-            found = {o["modelDisplayName"]: o for o in objects(page(ARENA_URL[key]), '"ratingUpper"',
-                                                                lambda o: {"modelDisplayName", "rating", "ratingUpper", "ratingLower", "votes"} <= set(o))}
+            found = arena_ratings(page(ARENA_URL[key]))
         except urllib.error.HTTPError as e:
             found, reason = {}, f"HTTP {e.code}"
         else:
@@ -140,8 +155,9 @@ def arena_board(key):
         if not found:
             older = sorted(CACHE.glob(f"arena-{key}-*.json"))
             if not older:
-                sys.exit(f"{ARENA_URL[key]}: {reason} and no cached board")
-            print(f"{ARENA_URL[key]}: {reason}; using {older[-1].name}", file=sys.stderr)
+                sys.exit(f"{ARENA_URL[key]}: {reason} and no cached board; save it from a browser and use arena")
+            print(f"{ARENA_URL[key]}: {reason}; using {older[-1].name}; save it from a browser and use arena",
+                  file=sys.stderr)
             return json.loads(older[-1].read_text())
         CACHE.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(list(found.values())))
@@ -154,9 +170,88 @@ def arena_snapshot(key):
     return older[-1].stem.removeprefix(f"arena-{key}-") if older else None
 
 
+def arena_key(name):
+    # Boards name entries "Claude Sonnet 5.5 (xHigh, Codex Harness)"; older ones "claude-sonnet-5.5-xhigh (codex-harness)".
+    base, _, inner = name.partition(" (")
+    first = inner.rstrip(")").split(",")[0].strip().lower()
+    key = re.sub(r"[ .]", "-", base.lower())
+    return f"{key}-{first}" if first in EFFORTS else key
+
+
 def arena_entry(board, model, eff):
     want = f"{model}-{eff}".replace(".", "-")
-    return next((o for o in board if re.sub(r" \(.*\)$", "", o["modelDisplayName"]).replace(".", "-") == want), None)
+    return next((o for o in board if arena_key(o["modelDisplayName"]) == want), None)
+
+
+def design_board():
+    path = CACHE / f"designarena-webapps-{datetime.date.today()}.json"
+    if not path.exists():
+        try:
+            req = urllib.request.Request(DESIGN_URL, headers={"User-Agent": "Mozilla/5.0"})
+            data = json.loads(urllib.request.urlopen(req, timeout=60).read().decode())["data"]
+            found = [dict(id=o["modelId"], elo=o["elo"], se=o["btStdErr"], battles=o["battles"])
+                     for o in data if o.get("elo") is not None and o.get("btStdErr") is not None]
+        except (urllib.error.URLError, ValueError, KeyError, TypeError) as e:
+            found, reason = [], str(e)
+        else:
+            reason = "no ratings"
+        if not found:
+            older = sorted(CACHE.glob("designarena-webapps-*.json"))
+            if not older:
+                print(f"{DESIGN_URL}: {reason}; no DesignArena check", file=sys.stderr)
+                return None, None
+            print(f"{DESIGN_URL}: {reason}; using {older[-1].name}", file=sys.stderr)
+            path = older[-1]
+        else:
+            CACHE.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(found))
+    return json.loads(path.read_text()), path.stem.removeprefix("designarena-webapps-")
+
+
+def design_id(text):
+    return text.replace(".", "-")
+
+
+def design_pairs(design, board):
+    # An entry without an effort pairs with the WebDev Arena entry of the same model only when that is its only one.
+    keys = {}
+    for o in board:
+        keys.setdefault(arena_key(o["modelDisplayName"]), []).append(o)
+    pairs = []
+    for d in design:
+        own = design_id(d["id"])
+        same = keys.get(own) or [o for e in EFFORTS for o in keys.get(f"{own}-{e}", [])]
+        if len(same) == 1:
+            pairs.append((d, same[0]))
+    return pairs
+
+
+def design_bridge(design, board, wd):
+    ratings = sorted(d["elo"] for d in design)
+    da = dict(median=statistics.median(ratings), top=ratings[-1])
+    share = lambda elo, b: win(elo, b["median"]) / win(b["top"], b["median"])
+    diffs = [share(o["rating"], wd) - share(d["elo"], da) for d, o in design_pairs(design, board)]
+    if len(diffs) < 5:
+        return dict(da, pairs=len(diffs))
+    return dict(da, pairs=len(diffs), offset=statistics.median(diffs), spread=statistics.stdev(diffs))
+
+
+def design_entry(design, row, rows):
+    named = next((d for d in design if design_id(d["id"]) == design_id(f"{row['model']}-{row['effort']}")), None)
+    if named:
+        return named, True
+    # An entry without an effort is checked against the one row of its model that WebDev Arena measured.
+    measured = [r for r in rows if r["model"] == row["model"] and r.get("arena") and not r["arena"].get("scaled")
+                and not r["arena"].get("designArena")]
+    if measured == [row]:
+        return next((d for d in design if design_id(d["id"]) == design_id(row["model"])), None), False
+    return None, False
+
+
+def design_score(d, bridge):
+    p, top = win(d["elo"], bridge["median"]), win(bridge["top"], bridge["median"])
+    se = p * (1 - p) * math.log(10) / 400 * d["se"] / top
+    return p / top + bridge["offset"], math.sqrt(se ** 2 + bridge["spread"] ** 2)
 
 
 def family(row):
@@ -184,6 +279,10 @@ def frontier(data):
         ratings = sorted(x[key] for x in pop if x.get(key) is not None)
         arena[key] = dict(url=URL, snapshot=str(datetime.date.today()), models=len(ratings),
                           median=statistics.median(ratings), top=ratings[-1])
+    design, snapshot = design_board()
+    if design:
+        arena["designArena"] = dict(url=DESIGN_PAGE, snapshot=snapshot, models=len(design),
+                                    **design_bridge(design, arena_board("webdevFrontend"), arena["webdevFrontend"]))
     ref = dict(best=best, arena=arena)
     # No one source measures every visual evaluation, so its frontier is each evaluation's own best.
     work = {w: 1.0 if any(k in ARENA for k in keys) else
@@ -274,6 +373,7 @@ def keep_bridged(row):
 def with_arena(rows, frontier):
     for row in rows:
         row.pop("arena", None)
+        row.pop("designArena", None)
         row["results"].pop("scaled", None)
         for key in ARENA:
             row["results"].pop(key, None)
@@ -283,6 +383,24 @@ def with_arena(rows, frontier):
                 row["results"][key] = found["rating"]
                 row["results"][key + "Se"] = (found["ratingUpper"] - found["ratingLower"]) / (2 * 1.96)
                 row["arena"] = dict(name=found["modelDisplayName"], votes=found["votes"])
+    bridge = frontier["arena"].get("designArena") or {}
+    design = design_board()[0] if "offset" in bridge else None
+    if design:
+        wd = frontier["arena"]["webdevFrontend"]
+        stale = wd["snapshot"] != str(datetime.date.today())
+        for row in rows:
+            d, named = design_entry(design, row, rows)
+            if not d:
+                continue
+            s, se = design_score(d, bridge)
+            if "webdevFrontend" in row["results"]:
+                row["designArena"] = dict(id=d["id"], battles=d["battles"], score=s, se=se, named=named)
+            elif named and stale:
+                elo = elo_for(s, wd)
+                p = win(elo, wd["median"])
+                row["results"]["webdevFrontend"] = elo
+                row["results"]["webdevFrontendSe"] = se * win(wd["top"], wd["median"]) / (p * (1 - p) * math.log(10) / 400)
+                row["arena"] = dict(name=d["id"], votes=d["battles"], designArena=True)
     for row in rows:
         for key in ARENA:
             if key in row["results"]:
@@ -324,6 +442,18 @@ def main(args):
     if not args:
         sys.exit(__doc__)
     command, args = args[0], args[1:]
+    if command == "arena" and args:
+        key = args[1] if len(args) > 1 else "webdevFrontend"
+        if key not in ARENA_URL:
+            sys.exit(f"{key}: not an arena board; use one of {', '.join(ARENA_URL)}")
+        found = arena_ratings(flight(Path(args[0]).read_text()))
+        if not found:
+            sys.exit(f"{args[0]}: no ratings on the page; save the page source after the board has loaded")
+        CACHE.mkdir(parents=True, exist_ok=True)
+        path = CACHE / f"arena-{key}-{datetime.date.today()}.json"
+        path.write_text(json.dumps(list(found.values())))
+        print(f"Wrote {path}: {len(found)} entries")
+        return
     data = leaderboard()
     if command == "find" and args:
         listed = {r["name"] for r in current(data["rows"])}

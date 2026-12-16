@@ -174,10 +174,12 @@ def load(path):
             notes.append("bridged from " + raw["bridged"]["from"])
         if raw.get("arena"):
             a = raw["arena"]
-            source = f"WebDev Arena as {a['name']}, {a['votes']} votes"
+            source = (f"DesignArena as {a['name']}, {a['votes']} battles, bridged to WebDev Arena" if a.get("designArena")
+                      else f"WebDev Arena as {a['name']}, {a['votes']} votes")
             notes = [source + (f", scaled to this effort by coding score" if a.get("scaled") else "")] + notes
         rows.append(dict(model=raw["model"], effort=raw["effort"], provider=raw["provider"], basis=raw["basis"],
                          work=work, usd=usd, notes=notes, deprecated=bool(raw.get("deprecated")),
+                         check=raw.get("designArena"),
                          score={w: v["score"] if v else None for w, v in work.items()}))
     return db, rows
 
@@ -271,7 +273,23 @@ def normalise(rows, offer):
             if r["score"][w] is not None:
                 r["score"][w] /= f
                 r["work"][w] = dict(r["work"][w], score=r["work"][w]["score"] / f, ci=r["work"][w]["ci"] / f)
+        if r["check"]:
+            r["check"] = dict(r["check"], score=r["check"]["score"] / scale["visual"], se=r["check"]["se"] / scale["visual"])
     return scale
+
+
+def check_note(r):
+    c, v = r["check"], r["work"]["visual"]
+    if not c or not v:
+        return None
+    apart = abs(c["score"] - v["score"]) > Z90 * math.hypot(c["se"], v["ci"] / Z90)
+    return (f"DesignArena as {c['id']}" + ("" if c["named"] else ", effort not named") + f", {c['battles']} battles: "
+            f"{c['score']:.0%} ± {Z90 * c['se']:.0%}" + (", disagrees" if apart else "")), apart
+
+
+def visual_check(rows):
+    return [f"- {label(r)} at {r['score']['visual']:.0%}: {note}"
+            for r in rows for note, apart in [check_note(r) or (None, False)] if apart]
 
 
 def client_names(names, rows):
@@ -533,7 +551,8 @@ def ratings(rows):
                          + (", partial" if v["partial"] else "") + (", supporting only" if v["supporting"] else "")
                          + (", scaled" if v.get("scaled") else "") + (", bridged" if v.get("bridged") else ""))
         usd = f"${r['usd']:.2f}" if r["usd"] else "-"
-        basis = "; ".join([r["basis"]] + r["notes"])
+        check = check_note(r)
+        basis = "; ".join([r["basis"]] + r["notes"] + ([check[0]] if check else []))
         print(f"| {r['model']} | {r['effort']} | {r['provider']} | " + " | ".join(cells) + f" | {usd} | {basis} |")
 
 
@@ -691,6 +710,10 @@ def main(args):
     review = anchor_review(seats, rows, ctx["offer"])
     if review:
         print("\n## Anchor review\n\n" + "\n".join(review))
+    checked = visual_check(ctx["offer"] or rows)
+    if checked:
+        print("\n## Visual check\n\nWebDev Arena and DesignArena disagree by more than their combined intervals:\n\n"
+              + "\n".join(checked))
 
     if write or pin or unpin or anchor_changes:
         write_choices(choices, pins, ctx["chosen"], (rule, best, seats, weights) if write else None, db_path, db)
