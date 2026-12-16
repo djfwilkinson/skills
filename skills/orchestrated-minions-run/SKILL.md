@@ -1,6 +1,6 @@
 ---
 name: orchestrated-minions-run
-description: Plan work for Minions through an orchestrated run in the product-run style, ending in an accepted outline plan converted into Minions specs and a signed-off filing plan. Use only when explicitly invoked by the user.
+description: Plan work for Minions through an orchestrated run in the product-run style, from an accepted direction and outline plan to Minions tickets filed after one filing question. Use only when explicitly invoked by the user.
 disable-model-invocation: true
 argument-hint: "<what to plan for Minions>"
 ---
@@ -12,9 +12,10 @@ This skill is user-invoked. Start it only when the user explicitly invokes
 
 Minions builds in the cloud from specs filed verbatim. This run works in two
 halves. First it plans the work as an ordinary engineering plan, aware only of
-the constraints Minions sets, and the user accepts that outline plan. Then it
-converts the accepted plan into Minions specs, checks them, and ends when the
-user signs off a short filing plan.
+the constraints Minions sets; the user accepts that outline plan, or the
+direction acceptance stands for it when nothing changed. Then it
+converts the accepted plan into Minions specs, checks them, asks one filing
+question about the tickets and how they merge, and files them.
 
 It requires `/orchestrated-run`, `orchestrated-product-run`,
 `orchestrated-plan`, `grill-to-done`, `user-response`, `public-docs`, and the
@@ -59,7 +60,8 @@ Authority:
   filing must satisfy. Follow every requirement they state, including ones
   written as steps, except where the next bullet names a replacement. When
   one is not mentioned in this skill, follow it and log it in `LOG.md`.
-- This skill replaces these parts of `minions-plan`, on purpose:
+- This skill replaces these parts of `minions-plan` and `minions-spec`,
+  on purpose, by the skill owner's decision:
   - discovery, mocks, proposal rounds and the accepted outline plan replace
     its explore, approaches and design steps, and `grill-to-done` rounds
     with no question cap replace its capped questions and its question-tool
@@ -67,22 +69,29 @@ Authority:
   - its question categories are answered from the outline plan; a default
     is taken only for a choice that changes nothing the outline delivers
     and is cheap to reverse, and every other choice goes to the user;
-  - its shape confirmation before drafting moves to the sign-off: the user
-    accepts the steps at direction and the outline, and the Minions shape
-    and checkpoint waves at sign-off;
+  - its shape confirmation before drafting moves to the filing question:
+    the user accepts the steps at direction, and the Minions shape, ticket
+    order and auto-merge settings in the filing question;
   - a cold read for every spec, which also gets the spec's attachments; one
     critic pass only for a high-risk spec; a drafter self-check of the
     narrow critic's categories for every other spec; and a final review of
     the whole set;
-  - its user review is replaced by the sign-off of the plan's short
-    `For you` part, which accepts the specs it links; specs are linked, not
-    shown, and the lint results, cold-reader questions and critic outcomes
-    stay in each spec's linked checks file;
+  - its user review is replaced by the filing question, which lists the
+    tickets and gives one path to the specs; specs are not shown, and the
+    lint results, cold-reader questions and critic outcomes stay in each
+    spec's checks file;
   - only the accepted mocks and the files a spec uses are attached; each
     other mock made while planning is listed in the manifest as not
     attached, with why;
-  - filing is a separate yes through `minions-spec` at every size, and
-    `minions-spec` shows each spec in full then.
+  - the filing question stands in for `minions-spec`'s summary and its
+    display of spec text, and for the Minions rule's confirmation before a
+    create: the user's `file` reply confirms the filing details the
+    question lists and authorizes every listed ticket with its spec as
+    written. Filing follows `minions-spec` right after it, treats the reply
+    as consent already given, shows no spec text, and asks again only when
+    a resolved value differs from the question, or when `minions-spec` or
+    the rule requires a new decision, such as a filing-time lint error, a
+    failed attachment upload, or a failed, lost or stale submission.
 
 Never put `minions-spec` or the rule on a subagent's Reads; both direct
 Minions MCP calls. The orchestrator copies what subagents need from them into
@@ -92,7 +101,7 @@ Minions MCP calls. The orchestrator copies what subagents need from them into
 
 Only the orchestrator calls Minions MCP tools, under the same rule that keeps
 external ticket sources out of subagents. The run makes no call that changes
-Minions work. Handle any Minions authentication in the main thread under the
+Minions work before the filing yes. Handle any Minions authentication in the main thread under the
 user's authorization rules.
 
 1. **Repos.** Call `list_repos` and run the repo-resolving script over every
@@ -108,7 +117,7 @@ user's authorization rules.
 Write each result into `minions-context.md` as PLAN-FILE.md's Minions context
 section says. A value that cannot be read because of a filing blocker is
 recorded as `unavailable: <blocker>`, never guessed. Step 1 runs at the start
-and step 2 at conversion; both run again before sign-off.
+and step 2 at conversion; both run again before the filing question.
 
 When the repos in play are unclear, or a repo in play has no local checkout,
 open a `Discuss/Gather Inputs` ticket before discovery; a missing checkout
@@ -131,6 +140,15 @@ confirms them.
   `Covers` line names the files it judges; checkpoints record
   `Snapshot: none (non-implementation; gitignored workspace)`; and
   `PERSONAS.md` says which persona has a second ticket at another level.
+- **Filing ticket.** Stage 9's filing runs as one `Human and Agent Task`
+  owned by the orchestrator even when it needs no further interaction,
+  because only the main thread may change Minions work and the user must
+  be able to stop it. Its exclusive scope is the Minions tickets the
+  manifest lists and the banner's Status and Filed lines. Its Reads are
+  `plan.md`, `specs/`, `files/`, `minions-context.md`, the filing Discuss
+  ticket, and the plugin's `rules/minions.mdc` and `minions-spec`. Its
+  evidence is the Filed line checked against live data. A filing that runs
+  straight through asks nothing more.
 - **Gates.** A stage step that waits on a checkpoint waits for a reconciled
   `done` checkpoint. A `blocked` or `failed` one goes to Research, a
   `grill-to-done` round or the stage that owns the change it names, and
@@ -206,26 +224,30 @@ confirms them.
   spec, a critic pass, and otherwise the drafter's self-check; the final
   review and its checking round; a disposition for every finding (fixed,
   dropped, declined with a reason, or pending the user); `plan.md` updated
-  from it after the final review's fixes; and the user's sign-off of the
-  plan revision that names it, with an answer recorded for everything that
-  was pending the user.
+  from it after the final review's fixes; and the filing yes for the plan
+  revision that names it, with an answer recorded for everything that was
+  pending the user.
 - **Writing.** The `user-response` skill governs the outline plan's
-  `For you` part, the Minions plan's `For you` part and every ask. Spec text
-  follows the Minions spec template and its rules, and `public-docs` only
-  where they are silent. The outline plan's `For agents` part and the
-  Minions plan's Filing part are engine text.
+  `For you` part and every ask. Spec text follows the Minions spec template
+  and its rules, and `public-docs` only where they are silent. The outline
+  plan's `For agents` part and the Minions plan are engine text.
 
-The goal is `G-001`: a signed-off Minions plan for the request exists in the
-plan workspace, ready to file except for recorded filing blockers. It is the
-run's only goal; reconciling discovery and proposal rounds records unknowns,
-non-goals and mock contracts but adds no goal. Its acceptance criteria are the
-direction acceptance, the outline acceptance and every live spec covered
-under Coverage. Its Verification is `defined`: the direction, outline and
-sign-off Discuss tickets resolved; every drafting, cold-read, critic, review
+The goal is `G-001`: the Minions tickets for the request are filed as the
+user approved in the filing question, except those a recorded filing blocker
+holds back. It is the run's only goal; reconciling discovery and proposal
+rounds records unknowns, non-goals and mock contracts but adds no goal. Its
+acceptance criteria are the direction acceptance, the outline acceptance,
+every live spec covered under Coverage, and for every approved ticket a
+key on the plan's Filed line or a recorded reason it was not filed, with
+what clears it. Its Verification is `defined`:
+the direction and filing Discuss tickets resolved; the outline Discuss ticket resolved when stage 5
+asks one, or else the stage 5 comparison in `LOG.md` and the outline's
+by-direction acceptance line at its current revision; every drafting, cold-read, critic, review
 and check ticket for a live draft ID resolved, and the tickets of each
-retired draft ID cancelled with its retirement logged; and each live spec
-covered under Coverage. Non-goals: filing during the run, implementing the
-work, and changing project files.
+retired draft ID cancelled with its retirement logged; each live spec
+covered under Coverage; and the filing ticket resolved with the Filed line
+checked against live data.
+Non-goals: implementing the work, and changing project files.
 
 ## Stages
 
@@ -296,8 +318,9 @@ There is no stop mode. Once no product decision or `fog` entry that shapes
 what is built now remains open, ask the user to accept the current
 proposal: the edge and the later list, the approach, the contract, the
 steps and their order. An open question about a later-list item does not
-hold it up. That resolved acceptance is the direction acceptance. Any later change to what it accepted comes back
-to this stage first.
+hold it up. That resolved acceptance is the direction acceptance. A later
+change to the edge or the later list comes back to this stage first; stage
+5 settles any other change to what it accepted.
 
 ### 5. Outline plan
 
@@ -305,21 +328,40 @@ to this stage first.
 2. When it checkpoints, create the `plan-reviewer` ticket with the Outline
    review prompt, then run its fixes and checking round under Review rounds
    with the Fix and Check prompts.
-3. Settle any decision the outline lists as open in one `grill-to-done`
-   round, and have the `plan-author` apply the answers.
-4. Present the outline in one `Discuss/Gather Inputs` ticket, as
-   `orchestrated-plan`'s stage 7 presents a plan: lead with the acceptance
-   request, open `outline.md` where the client allows it, and ask the user
-   to read its `For you` part. Add any blocker or major finding pending the
-   user, and say that accepting adopts the edge and the later list, the
-   approach, the steps and their order, and that conversion into Minions
-   specs follows. That resolved
-   acceptance is the outline acceptance. Send the `plan-author` a
-   `decision` to set the outline's Status to `accepted <date>`.
+3. Settle in one `grill-to-done` round any decision the outline lists as
+   open and any change to what direction accepted that the `plan-author`
+   blocked on; a change to the edge or the later list goes back to
+   Direction instead. Have the `plan-author` apply the answers, list each
+   change in What this adds to the direction, and check the consistency
+   rules again. When the outline changed, send the Check prompt for the
+   changed parts, with the direction, this round's decision tickets and
+   the accepted mock contracts on Reads, before step 4.
+4. Read the outline's What this adds to the direction section. When its
+   change list reads exactly `No change to the direction you accepted.`,
+   or lists only changes the user settled in a stage 5 decision round,
+   and nothing
+   is pending the user, the direction acceptance is the outline
+   acceptance: do not ask. Log that comparison in `LOG.md`, citing the
+   stage 5 decision tickets and the latest check that confirmed the
+   section at the current revision, and send the
+   `plan-author` an added unit to record the acceptance by direction on
+   the banner, whose Completion is that line at the current revision.
+   Conversion starts at its `done` checkpoint. Say
+   in the next progress update that conversion has started, link the
+   section, and say that a reply now can still change it.
+5. Otherwise present one `Discuss/Gather Inputs` ticket about the
+   differences only. Lead with "This writes out the direction you accepted,
+   with these changes", list each change in plain words with why, add any
+   blocker or major finding pending the user, and link the outline's What
+   this adds to the direction section. Do not ask about the edge or
+   anything unchanged. That resolved acceptance is the outline acceptance;
+   send the `plan-author` an added unit to record it on the banner, and
+   start conversion at its `done` checkpoint.
 
 On changes, amend through the `plan-author`'s inbox, check the changed parts
-with the Check prompt, and present again. A change to what direction accepted
-goes back to Direction first.
+with the Check prompt, then run steps 4 and 5 again. A change to the edge or
+the later list goes back to Direction first; any other change to what
+direction accepted is settled in step 3's way or asked in step 5.
 
 ### 6. Conversion
 
@@ -329,12 +371,12 @@ goes back to Direction first.
    and records on its ticket how the map compares with the outline.
 3. When it checkpoints, reconcile that comparison; do not reread the plans
    to make it. A split or merge of steps, the Minions shape and the
-   checkpoint waves are conversion choices that the sign-off shows. A
+   checkpoint waves are conversion choices that the filing question shows. A
    change to the approach, a contract, the behaviour a step delivers or the
    order goes back to stage 5 as an outline change. When the architect
    flags that splits pushed the map past the spec budget's count signal,
-   `plan.md` shows it under what conversion changed; do not ask about the
-   edge again.
+   the filing question notes it in one line; do not ask about the edge
+   again.
 4. Create one `spec-drafter` ticket per spec with the Draft spec prompt, all
    at once, and send the open `plan-author` the Minions plan unit.
 
@@ -345,8 +387,8 @@ goes back to Direction first.
   affected drafter. A file a criterion needs that its outline step's
   Changes lack is an outline gap: the `plan-author` adds it to the step
   and records it under the outline's Revisions line as a file-list
-  addition, the architect adds it to the brief, `plan.md` lists it under
-  what conversion changed, and the final review checks it. It goes back to
+  addition, the architect adds it to the brief, and the final review
+  checks it. It goes back to
   stage 5 only when it changes the approach, a contract, a step's behaviour
   or the order. Route each answer
   back through the inbox.
@@ -371,70 +413,93 @@ When every live spec has finished these, send the `plan-author` its Update
 unit, then send the `plan-reviewer` the Final review prompt. When its fixes
 have checkpointed, send the `plan-author` the Update unit again for the specs
 that changed, then run the checking round. The stage ends when every live
-spec meets Coverage except sign-off.
+spec meets Coverage except the filing yes.
 
-### 8. Sign-off
+### 8. Filing question
 
 Run both steps of Minions live data again. When a manifest value or filing
 blocker changed, send the Refresh prompt and wait for its checkpoint; a
-refresh that would change spec text or the `For you` part goes through
-Checks first.
+refresh that would change spec text goes through Checks first.
 
-Present the current revision in one `Discuss/Gather Inputs` ticket. Lead with
-the sign-off request in the user's words, open `plan.md` where the client
-allows it, and ask them to read its `For you` part. Say it covers only what
-conversion added to the outline they accepted; the edge is not asked about
-again. Then give, in plain words:
+Ask one short filing question in a `Discuss/Gather Inputs` ticket. Do not
+ask the user to read `plan.md` or the specs, and do not ask about the edge,
+the direction or the outline again. Lead with "These are the Minions
+tickets I'll file", then give in plain words:
 
-- each open DoD (Definition of Done) carve-out conflict in its own block: the
-  spec line, the repo rule it waives, and that signing off tells the Minions
-  builder to skip that work;
-- each blocker or major finding pending the user or declined, with the spec
-  line, the reason in plain words (never a critic category label), and
-  that signing off leaves it out;
-- the checkpoint waves, and that every other wave merges into the feature
-  branch on its own, which signing off approves; the feature's own
-  auto-merge stays off unless the user asked for it;
-- a link to each spec by its full path, and that signing off accepts them as
-  the text Minions builds from, while filing still shows each spec and asks
-  for its own yes.
+- each ticket in filing order: for a feature, its title and each wave's
+  title, each with its repo, one plain line on what it delivers, what it
+  waits on, and how a downstream ticket is held (paused right after filing
+  until its upstream is Done, or filed later), noting in one line when
+  splits pushed the map past the spec budget's count signal;
+- Build from, Merge into, the sprint and the board fields the defaults set;
+- auto-merge: each task's and each feature's own pull request stays off
+  unless the user asked for it and the repo allows it; each checkpoint
+  wave is off, with
+  why it pauses; every other wave merges into the feature branch on its
+  own;
+- the files attached to each ticket, and that new tickets will be owned by
+  the user in Minions and assigned to them in Jira;
+- one path to the specs folder, for anyone who wants to read them.
 
-The basis is whether the Minions tickets deliver the accepted outline, and
-whether the checkpoint waves pause where the user wants to review. Do not
-use a structured form. Change nothing in the plan while the ask is open; when
-a change is needed, withdraw the ask first. A change to the outline goes back
-to stage 5; other changes go through Checks; then present the new revision.
-When the user signs off, have each owner record the user's answer on every
-item that was pending the user.
+Then add, each in its own short block, only what needs the user:
 
-### 9. Complete
+- each open DoD (Definition of Done) carve-out conflict: the spec line, the
+  repo rule it waives, and that filing tells the Minions builder to skip
+  that work;
+- each blocker or major finding pending the user or declined, in plain
+  words, never by a critic category label, and that filing leaves it out;
+- each required board field with no default, with its options, and each
+  file `minions-spec` would ask about; these need an answer with the reply;
+- each filing blocker and each `file after` condition, with the tickets it
+  holds back and what clears it.
 
-Send `closing` to every open streaming ticket and reconcile each to
-`resolved`. Set the banner's Signed off line to the revision and date, and
-its Status to `signed off <date>`, then complete under the `orchestrated-run`
-completion rules. The completion message opens with
-`**This orchestrated run is complete.**`, then gives the paths of the outline
-and the plan, what the Minions tickets deliver, the decisions and
-assumptions, any filing blocker, and the later list, with the reply that
+Do not list splits, added criteria, planning assumptions or check results.
+End with: "Reply `file`, with an answer for each item that needs one, to
+confirm these details and file these tickets with their specs as written. I won't show the specs again, and a
+held ticket files later without asking again unless a value changes."
+Otherwise the user describes changes; a `file` reply missing a needed answer
+is not yet the filing yes. Record the plan revision the question covers on
+its ticket. Do not use a structured form. Change nothing in the plan while the ask is open; when a
+change is needed, withdraw the ask first. A change to the outline goes back
+to stage 5; other changes go through Checks; then ask again. The user's
+`file` is the filing yes, and it accepts each listed carve-out: have each
+owner record the user's answer on every item that was pending the user.
+
+### 9. File and complete
+
+1. Send the `plan-author` an added unit, with the filing Discuss ticket
+   on Reads, to record every answer the question settled in the manifest,
+   set the banner's Approved line to the revision the question covers and
+   the date, and its Status to `approved <date>`. Its Completion is that
+   banner and manifest. Wait for its `done` checkpoint, then send
+   `closing` to every open streaming ticket and reconcile each to
+   `resolved`.
+2. Create the filing ticket under Run settings and file by following the
+   plan's How to file section. A ticket a filing blocker or `file after`
+   condition holds back is not filed; its reason goes on the Filed line.
+3. If the user asks for a change while filing, file nothing more, record
+   the Filed line, and handle it as Changes after completion says, without
+   registering the run again.
+
+Then complete under the `orchestrated-run` completion rules. The
+completion message opens with `**This orchestrated run is complete.**`, then
+gives each filed ticket's key and Minions link, what the tickets deliver,
+the decisions and assumptions, each ticket not filed with what holds it back
+and the request that files it later (`File the Minions plan at <plan-path>.
+Follow its How to file section.`), and the later list, with the reply that
 starts a new run for any item.
-
-End with one filing offer: Minions will get the listed tickets, and filing
-shows each spec and the resolved branches, fields and sprint for a final yes.
-Give the reply that starts it. Offer once and do not wait on it. A yes is the
-user asking to file, not the filing yes: follow the plan's How to file
-section. To file later, the user can ask: `File the Minions plan at
-<plan-path>. Follow its How to file section.`
 
 ## Changes after completion
 
-When the user asks to change a completed plan, before or during filing, file
-nothing more. Register the run again, set `G-001` active, the banner's Status
-to `draft` and its Signed off line to `none`, and open new tickets for the
-owners of what changes, with the earlier tickets on Reads; this is an
+After completion, when the user asks to change a plan that still has
+unfiled tickets, file nothing more. Register the run again, set `G-001` active, the banner's
+Status to `draft` and its Approved line to `none`, and open new tickets for
+the owners of what changes, with the earlier tickets on Reads; this is an
 exception to `orchestrated-plan`'s one-ticket rule, because the earlier
 tickets are closed. Take the change through the stages it needs, from the
-outline when it changes what the outline says, and sign off again. A Minions
-ticket already filed changes only through Minions, with its own consent.
+outline when it changes what the outline says, and ask the filing question
+again for the unfiled tickets. A Minions ticket already filed changes only
+through Minions, with its own consent.
 
 ## Recovery
 
@@ -452,18 +517,24 @@ stage is the earliest one whose evidence is missing:
 - direction: a decision or `fog` entry that shapes what is built now is
   open in `UNKNOWNS.md`, the later list (or `later list: none`) is not in
   `NONGOALS.md`, or no resolved Discuss ticket accepts the current edge and
-  later list, approach, contract, steps and order;
+  later list, and the approach, contract, steps and order as later changed
+  by resolved stage 5 decisions or outline asks;
 - outline: `outline.md` is missing, its review or checking round has not
-  finished, a decision it lists is open, or no resolved Discuss ticket
-  accepts it since its last change other than a file-list addition;
+  finished, a decision it lists is open, or its Revisions line records no
+  acceptance since its last change other than a file-list addition;
 - conversion: a filing-data value for a repo in the outline is neither read
   nor recorded unavailable, the `plan-architect` has no `done` checkpoint
   with a comparison for the accepted outline revision, or a live draft ID
   has no spec, no `plan.md` entry, or no clean lint at its current revision;
-- checks: a live spec lacks any Coverage evidence short of sign-off, in the
-  order Coverage lists it;
-- sign-off: live data was not refreshed after the last change, no resolved
-  Discuss ticket signs off the current revision, or an item pending the user
-  has no recorded answer;
-- complete: a streaming ticket is not resolved, the banner is not signed off,
-  or the completion message has not been sent.
+- checks: a live spec lacks any Coverage evidence short of the filing yes,
+  in the order Coverage lists it;
+- filing question: live data was not refreshed after the last change, no
+  resolved Discuss ticket gives the filing yes for the current revision, or
+  an item pending the user has no recorded answer;
+- complete: the banner has no Approved line for the filing question's
+  revision; the Filed line has a downstream task whose pause is `pending`
+  (check these first), a `pending` request ID not yet checked with
+  `get_submission`, a `pending wave` not yet matched against the feature,
+  or another `pending` step; an approved ticket has neither a key nor a
+  recorded reason it was not filed; a streaming ticket or the filing
+  ticket is not resolved; or the completion message has not been sent.

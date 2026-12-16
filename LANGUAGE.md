@@ -263,7 +263,7 @@ Avoid:
 
 Auto-invoked library skill that shapes **chat replies** and **response-only artifacts** while they are being composed. It is not a separate rewrite or audit step. Chat replies and response-only artifacts are human-facing copy, not public copy.
 
-It also governs the user part of an orchestrated-plan plan file or a Minions plan, even though the file sits in the project, grill-to-done rounds, and every return-to-user ask, including the ask text stored on a human ticket. It requires that no concept, label or term is named before it is explained.
+It also governs the user part of an orchestrated-plan plan file or an outline plan, even though the file sits in the project, grill-to-done rounds, and every return-to-user ask, including the ask text stored on a human ticket. It requires that no concept, label or term is named before it is explained.
 
 Avoid:
 - using it to restyle public copy
@@ -1144,7 +1144,7 @@ The folder under `<project>/.agent-runs/` where a planning run's plan-drafting t
 
 ### User part
 
-The `For you` part of a plan file or a Minions plan. It explains the plan in the order a newcomer can follow, with the reason for each step. The user-response skill governs it, even though the file is stored in the project; public-docs does not apply to it.
+The `For you` part of a plan file or an outline plan. It explains the plan in the order a newcomer can follow, with the reason for each step. The user-response skill governs it, even though the file is stored in the project; public-docs does not apply to it.
 
 ### Agent part
 
@@ -1180,7 +1180,7 @@ Persona, defined in orchestrated-plan's persona file, that drafts and amends a p
 
 ### Plan reviewer
 
-Persona, defined in orchestrated-plan's persona file, that adversarially reviews a first pass or full plan. Its rounds are the planning run's Adversarial Review, replacing the base module-boundary and pre-completion reviews, and it and the plan author are not implementation tickets. A full review has three lenses: correctness, coverage and followability, and reader test. In an orchestrated Minions run it gives the outline plan a full review, then gives the Minions plan one final review with two lenses (the whole set, and reader test), and a `senior` plan reviewer checks the fixes after each.
+Persona, defined in orchestrated-plan's persona file, that adversarially reviews a first pass or full plan. Its rounds are the planning run's Adversarial Review, replacing the base module-boundary and pre-completion reviews, and it and the plan author are not implementation tickets. A full review has three lenses: correctness, coverage and followability, and reader test. In an orchestrated Minions run it gives the outline plan a full review, then gives the Minions plan one final review of the whole set, and a `senior` plan reviewer checks the fixes after each.
 
 ### Reader test
 
@@ -1270,7 +1270,7 @@ The explicit boundary declared on every mock under `<run-dir>/mocks/` and record
 
 ### Orchestrated Minions run
 
-User-invoked library skill (`orchestrated-minions-run`) that runs one orchestrated run to plan work for the Minions pipeline, in two halves. First it plans the work as an ordinary engineering plan: discovery, mocks and proposal rounds settle the build edge and the direction, with the rest of the request on a later list, and a reviewed outline plan the user accepts sets out the steps, meeting only Minions' planning constraints. Then a plan architect converts the outline into Minions tickets and one drafting brief per spec, spec drafters write the specs in parallel, and each spec gets Minions' lint, a DoD carve-out check and a cold read, plus one spec critic pass when it is high risk or the drafter's self-check otherwise, before one final plan-reviewer review of the whole set. The user signs off a short Minions plan covering what conversion added, which accepts the specs it links. It replaces `minions-plan`'s planning process but not its requirements, which it reads from the installed plugin at run time. It files nothing during the run; at completion it makes the filing offer.
+User-invoked library skill (`orchestrated-minions-run`) that runs one orchestrated run to plan work for the Minions pipeline, in two halves. First it plans the work as an ordinary engineering plan: discovery, mocks and proposal rounds settle the build edge and the direction, with the rest of the request on a later list, and a reviewed outline plan, which the user accepts or the direction acceptance stands for when nothing changed, sets out the steps, meeting only Minions' planning constraints. Then a plan architect converts the outline into Minions tickets and one drafting brief per spec, spec drafters write the specs in parallel, and each spec gets Minions' lint, a DoD carve-out check and a cold read, plus one spec critic pass when it is high risk or the drafter's self-check otherwise, before one final plan-reviewer review of the whole set. The user then answers one filing question listing the tickets and waves in order with their branches and auto-merge settings, plus only what needs them, and its yes files the specs as written without showing each one. It replaces `minions-plan`'s planning process but not its requirements, which it reads from the installed plugin at run time.
 
 Related:
 - outline plan
@@ -1278,8 +1278,7 @@ Related:
 - Minions references
 - direction acceptance
 - outline acceptance
-- plan sign-off
-- filing offer
+- filing question
 
 Avoid:
 - running `minions-plan` after it, which plans the same work again
@@ -1287,7 +1286,7 @@ Avoid:
 
 ### Minions plan
 
-The plan file an orchestrated Minions run produces by converting its accepted outline plan, with a banner, a `For you` part, and a `Filing` part holding the manifest and how to file, plus one spec file per task or feature wave under `specs/` in its workspace, `<project>/.agent-runs/orchestrated-minions-run/<timestamp-short-name>/`. The spec files are the text filed verbatim. It is not published to the project, because Jira holds the filed text.
+The plan file an orchestrated Minions run produces by converting its accepted outline plan, with a banner and a `Filing` part holding the manifest and how to file, and no part for the user, plus one spec file per task or feature wave under `specs/` in its workspace, `<project>/.agent-runs/orchestrated-minions-run/<timestamp-short-name>/`. The spec files are the text filed verbatim. It is not published to the project, because Jira holds the filed text.
 
 Related:
 - manifest
@@ -1297,15 +1296,15 @@ Related:
 
 ### Direction acceptance
 
-The user's acceptance, in an orchestrated Minions run, of the build edge and the later list, the approach, the contract that changes, and the steps and their order, before the outline plan is written. It is not acceptance of the outline or of spec text.
+The user's acceptance, in an orchestrated Minions run, of the build edge and the later list, the approach, the contract that changes, and the steps and their order, before the outline plan is written. It is not acceptance of spec text. When the reviewed outline changes nothing it covers, it also stands as the outline acceptance.
 
 ### Outline plan
 
-The `outline.md` an orchestrated Minions run writes after direction acceptance, in the layout of orchestrated-plan's plan file, with acceptance criteria, a test approach and Definition of Done items for each step, and a Minions constraints section in place of the implementing-run section. It names no Minions shape: no task, feature, wave, spec or dial. The Minions plan converts it.
+The `outline.md` an orchestrated Minions run writes after direction acceptance, in the layout of orchestrated-plan's plan file, with one-line acceptance criteria, a test approach, a For the spec line of cases and assertions, and Definition of Done items for each step, a What this adds to the direction section, and a Minions constraints section in place of the implementing-run section. It names no Minions shape: no task, feature, wave, spec or dial. The Minions plan converts it.
 
 ### Outline acceptance
 
-The user's acceptance, in an orchestrated Minions run, of the reviewed outline plan's `For you` part: the build edge and the later list, the approach, the steps and their order. Conversion into Minions specs starts only after it, and a later change to the approach, a step's behaviour or the order comes back to it.
+The acceptance, in an orchestrated Minions run, of the reviewed outline plan. When the outline changes nothing the direction acceptance covers and nothing is pending the user, the direction acceptance is the outline acceptance and no ask is made. Otherwise the user accepts a short ask about the differences only. Conversion into Minions specs starts only after it, and a later change to the approach, a step's behaviour or the order comes back to it.
 
 ### Planning constraints
 
@@ -1329,18 +1328,18 @@ The parts of a request, and the worthwhile extras, that sit outside an orchestra
 
 ### Step budget
 
-The size limit on each step of an orchestrated Minions run's outline plan: one behaviour, three to six acceptance criteria and at most eight without a recorded reason, a closed list of about five non-test files in one module, nothing speculative, and a floor of a step that still lands and is tested on its own. It is this run's own rule, kept small for literal builder agents, and sits beneath any repo cap.
+The size limit on each step of an orchestrated Minions run's outline plan: one behaviour, aiming for three to six acceptance criteria, with seven or eight needing a reason it is not two steps and more than eight a split or a recorded reason, a closed list of about five non-test files in one module, nothing speculative, and a floor of a step that still lands and is tested on its own. It is this run's own rule, kept small for literal builder agents, and sits beneath any repo cap.
 
 ### Spec budget
 
 The step budget applied to one Minions spec, plus an Implementation outline of five steps or fewer and a target of about 12,000 characters, with 15,000 a reason to split. The `Size:` dial stays as Minions sets it; the spec budget is the limit a drafter writes to.
 
-### Plan sign-off
+### Filing question
 
-The user's acceptance, in an orchestrated Minions run, of the Minions plan's short `For you` part at its current revision, which covers only what conversion added to the accepted outline, including the Minions shape and the checkpoint waves. It also accepts the linked specs as the text Minions builds from. Filing still asks its own yes.
+The one ask at the end of an orchestrated Minions run: the Minions tickets and waves it will file, in order, with their repos, branches, auto-merge settings, fields and attachments, one path to the specs, and only the items that need the user, such as an open DoD carve-out conflict, a pending major finding or a required field with no default. Its yes is consent to file every listed ticket with its spec as written, so filing does not show each spec and the run files at once. It never asks about the edge, the direction or the outline again.
 
 Avoid:
-- showing the specs in full to get sign-off
+- asking the user to read the Minions plan or the specs to answer it
 
 ### Draft ID
 
@@ -1348,7 +1347,7 @@ A Minions plan's name for a ticket before filing gives it a key: `M1` for a task
 
 ### Plan revision
 
-A Minions plan's `R<n>`, raised on every change to its `For you` part or a manifest value, but not for check records, the revision list, or the banner's Status and Filed lines. Each spec has its own revision, `r<n>`, raised when its text or attachments change; a check of a spec holds until that spec changes. Sign-off names the plan revision, which lists each spec's revision.
+A Minions plan's `R<n>`, raised on every change to a manifest value, but not for check records, the revision list, or the banner's Status, Approved and Filed lines. Each spec has its own revision, `r<n>`, raised when its text or attachments change; a check of a spec holds until that spec changes. The filing yes names the plan revision, which lists each spec's revision.
 
 ### Drafting brief
 
@@ -1388,10 +1387,6 @@ Persona, defined in orchestrated-minions-run's persona file (`spec-cold-reader`,
 ### Spec critic
 
 Persona, defined in orchestrated-minions-run's persona file (`spec-critic`, Adversarial Review, review work at `standard` or `senior`), that attacks one high-risk Minions spec in the Minions critic's full mode, with only that spec, its repository and its repo rules. Its brief is the Minions critic agent body, read at assignment. One ticket and one pass per high-risk spec, never shared with another spec; the final review checks its fixes. A spec that is not high risk gets its drafter's self-check of the narrow mode's categories instead.
-
-### Filing offer
-
-The one offer, at the end of an orchestrated Minions run's completion message, to file the signed-off plan through the Minions plugin's `minions-spec` skill. It is not waited on. A yes is the user asking to file; `minions-spec` still shows each spec and the resolved values and asks for its own yes.
 
 ## Defect capture and defect runs
 

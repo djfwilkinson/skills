@@ -40,7 +40,7 @@ written for agents, engine tickets, run files, subagent prompts or other
 agent-facing text.
 
 One exception to the repository-file rule: the user's part of an
-`orchestrated-plan` plan file or a Minions plan follows this skill even though
+`orchestrated-plan` plan file or an outline plan follows this skill even though
 the file sits in the project. `public-docs` does not apply to that part, and
 this skill does not apply to the rest of the file.
 
@@ -72,7 +72,7 @@ faults. Repeat the right term when that is clearer.
 
 ## Explain in order
 
-Apply this to the user's part of an `orchestrated-plan` plan file or a Minions
+Apply this to the user's part of an `orchestrated-plan` plan file or an outline
 plan, to a round of `grill-to-done` questions, and to any other reply or
 artifact that explains something at length that the reader has not seen
 before. Progress updates and

@@ -30,8 +30,8 @@ explore and ask rules and the critic are the files of those kinds that
 from `minions-context.md` in the Objective as a command to run. "The
 direction" means the Direction decisions and acceptance recorded in
 `WORKINGHINTS.md` and the Discuss tickets that settled them. "The outline"
-means `outline.md` at the revision the outline acceptance accepted, plus
-any file-list additions its Revisions line records.
+means `outline.md` at its accepted revision, plus any file-list additions
+its Revisions line records.
 
 ## Discovery (product-partner, Research)
 
@@ -127,8 +127,11 @@ any conversation. Cite evidence as path:line.
 
 Make every step meet the planning constraints in minions-context.md and fit
 the step budget there. Give each step the criteria its high-risk signals
-require, write each acceptance criterion so an automated test could check
-it, and name what each step leaves alone. Build only what the accepted
+require, write each acceptance criterion as one short line an automated
+test could check, put cases, variants and test data on the step's For the
+spec line, and name what each step leaves alone. Write What this adds to
+the direction by comparing the outline with the direction on Reads; never
+change what the direction accepted without listing it there. Build only what the accepted
 edge holds: put nothing from the later list in a step, and add no setting,
 seam or option no criterion exercises. Do not group steps into pipeline
 tickets or name tasks, features, waves, specs or dials.
@@ -157,13 +160,26 @@ In the correctness unit, also check each step against the planning
 constraints in minions-context.md: its repo, that it merges on its own, that
 each acceptance criterion could be checked by an automated test, that it
 has the criteria each high-risk signal that applies requires, and that it
-fits the step budget. Record any behaviour, setting or generality beyond
+fits the step budget and holds one behaviour. A missing case, variant,
+test datum or assertion is fixed by an item on that step's For the spec
+line naming its criterion, never by widening a criterion, the test
+approach or the user's part, and never by folding a failure path or a
+caller into another criterion to stay under a count. Judge goal coverage,
+and whether each step's checks could fail, from its criteria, its For the
+spec items and the goal's Verification together; check its test approach
+only for a fitting suite, file and pattern. Check that What this
+adds to the direction lists every change from the direction. Record
+any behaviour, setting or generality beyond
 the accepted edge as a major finding; its fix removes it, so it needs no
 user decision. Do not argue for widening the edge: a finding that would
 need work beyond it is raised only when correctness or a Definition of Done
-item needs it. In the reader-test unit, also flag wording in the user's
-part that frames the edge or the later list negatively, such as calling
-work scope creep, unnecessary or bloat. Give each finding a severity of
+item needs it. In the reader-test unit, also flag text longer than the
+reader needs, and wording in the user's part that frames the edge or the
+later list negatively, such as calling work scope creep, unnecessary or
+bloat. A reader-test fix replaces or cuts text; when a needed explanation
+adds words, it cuts as much elsewhere in the part. Record on the ticket the
+user part's word count: the words from the `## For you` heading to the
+next `## ` heading. Give each finding a severity of
 blocker, major, minor or low.
 ```
 
@@ -180,6 +196,9 @@ and major finding, and record each other one as dropped. Decline a finding
 only with a one-line reason. Change only what the findings require and what must follow to keep
 your file consistent with the outline and brief.md. Do not answer a finding
 by changing a shared contract or another owner's file: block and name it.
+On the outline's user part, a fix replaces or cuts text; when a needed
+explanation adds words, cut at least as much elsewhere in that part, and
+never move For the spec content into it.
 On a spec, raise the revision, then lint and run the DoD carve-out check
 again as the Draft spec unit does. Record each finding's disposition in the
 spec's checks file, or in the Revisions list of outline.md or plan.md.
@@ -187,17 +206,24 @@ spec's checks file, or in the Revisions list of outline.md or plan.md.
 
 ## Check (plan-reviewer at senior, Adversarial Review)
 
-Sent once after each review's fixes. Include the section `Spec budget` of
-`PLAN-FILE.md` when a spec or `plan.md` changed. Reads: the review ticket,
-the files that changed since it, `minions-context.md`, and the
-`user-response` skill file when a `For you` part changed.
+Sent once after each review's fixes, and after stage 5's decision round
+changes the outline. Include the section `Spec budget` of `PLAN-FILE.md`
+when a spec or `plan.md` changed. Reads: the review ticket, the files that
+changed since it, `minions-context.md`, the `user-response` skill file when
+the outline's `For you` part changed, and, whenever `outline.md` changed,
+the direction, the decision tickets since it and the accepted mock
+contracts.
 
 ```text
 This unit checks the fixes since the review on Reads: that each finding
 the owner had to fix is fixed as it asks, that every other finding has a
 disposition the review rules allow (dropped, declined with a reason, or
-pending the user), and that the change broke nothing. Do not review the
-rest again. Raise only blocker or major findings, in the review's form.
+pending the user), and that the change broke nothing. When the outline's
+user part changed, count its words as the review ticket records and check
+the count is no higher than the review's, apart from text the user asked
+for. When outline.md changed, confirm that What this adds to the
+direction lists every change from the direction and decision tickets on
+Reads, and record the outline revision you checked. Do not review the rest again. Raise only blocker or major findings, in the review's form.
 ```
 
 ## Brief (plan-architect, Agent Task)
@@ -237,7 +263,8 @@ changes nothing the outline delivers and is cheap to reverse, with its
 cost, and carry it into each brief it reaches. An answer that would need an
 Adds: label is not a default. Block and name every other choice.
 
-Quote each contract more than one spec uses once, exactly as the outline
+Give each brief the For the spec items for the criteria it owns. Quote each contract
+more than one spec uses once, exactly as the outline
 gives it, and make each brief name it rather than restate it. Give each
 brief only the paths its drafter needs, from its steps' Reads and Changes,
 with the files it changes as a closed list apart from the paths to read;
@@ -282,7 +309,10 @@ exactly the acceptance criteria your brief gives you, and pin each shared
 contract exactly as brief.md quotes it. Record the dials in Assumptions; if
 a signal minions-plan lists calls for a higher dial, block and name it. Open
 each path your brief names before you cite it, and cite only paths you
-opened, or mark a path (new). Put your brief's do-not-change list under Out
+opened, or mark a path (new). Carry each For the spec item in your brief
+into the criterion it names: a case or variant as an extra Example: line,
+and a fixture, setup or assertion into that criterion's one Test Plan
+entry. Put your brief's do-not-change list under Out
 of Scope, and end Technical Notes with your closed file list as "Change only
 these files:". When the spec needs code or a decision your brief and the
 outline do not cover, block and name it. Write prose the template leaves
@@ -380,18 +410,15 @@ literal builder could over-build is a finding. Mark a finding that would add beh
 ## Minions plan (plan-author, added unit)
 
 Include the sections `Draft IDs and spec files`, `Spec budget`,
-`Revisions`, `Banner`, `Part one: for you`, `Part two: filing` and
-`Consistency rules` of this skill's `PLAN-FILE.md`. Reads: the `user-response` skill file, the outline,
-`brief.md`, `minions-context.md`, every settled Discuss ticket and the
-working hints. Exclusive scope: `plan.md`.
+`Revisions`, `Banner`, `Filing part` and `Consistency rules` of this
+skill's `PLAN-FILE.md`. Reads: the outline, `brief.md`,
+`minions-context.md`, every settled Discuss ticket and the working hints.
+Exclusive scope: `plan.md`.
 
 ```text
-This unit writes plan.md from brief.md and the outline, before the specs
-exist. Write the user's part following the user-response skill file, for a
-reader who has read the outline: cover only what conversion adds, and link
-the outline rather than repeating it. Write the Filing part from brief.md and
-minions-context.md. Mark each manifest entry's spec revision as pending.
-Further units arrive through the inbox.
+This unit writes plan.md from brief.md and minions-context.md, before the
+specs exist: the banner and the Filing part. Mark each manifest entry's
+spec revision as pending. Further units arrive through the inbox.
 ```
 
 The Update unit, sent when every live spec has finished its cold read and
@@ -401,59 +428,49 @@ and the outline when they changed since `plan.md` was written:
 
 ```text
 Update plan.md from the specs, brief.md and the outline as they now stand:
-each ticket's part-one entry, what conversion changed or assumed, the
-manifest entries for added or retired draft IDs, each manifest entry's spec
-revision and attachments, the Checks summary and the Revisions list. Check the consistency rules in order and record any you cannot meet
-as a blocker.
+the manifest entries for added or retired draft IDs, each manifest entry's
+spec revision and attachments, the Checks summary and the Revisions list.
+Check the consistency rules in order and record any you cannot meet as a
+blocker.
 ```
 
-## Final review (plan-reviewer, added units)
+## Final review (plan-reviewer, added unit)
 
-Two units on the `plan-reviewer` ticket that reviewed the outline. Include the
-sections `Brief`, `Draft IDs and spec files`, `Spec budget`, `Revisions`,
-`Banner`, `Part two: filing` and `Consistency rules` of this skill's
-`PLAN-FILE.md`,
-and for unit 2 also `Part one: for you`. Unit 1 Reads: `plan.md`, the
-outline, `brief.md`, every spec and checks file, `files/`,
-`minions-context.md`, `minions-plan`, every settled Discuss ticket, the
-accepted mocks, `GOALS.md`, `NONGOALS.md` and the working hints. Unit 2
-Reads: `plan.md`, the outline, every spec and the `user-response` skill
-file.
+One unit on the `plan-reviewer` ticket that reviewed the outline. Include
+the sections `Brief`, `Draft IDs and spec files`, `Spec budget`,
+`Revisions`, `Banner`, `Filing part` and `Consistency rules` of this
+skill's `PLAN-FILE.md`. Reads: `plan.md`, the outline, `brief.md`, every
+spec and checks file, `files/`, `minions-context.md`, `minions-plan`, every
+settled Discuss ticket, the accepted mocks, `GOALS.md`, `NONGOALS.md`, the
+working hints, and for each critic finding a checks file marks fixed, the
+critic ticket that raised it and the paths it cites.
 
 ```text
 This review checks that the Minions plan delivers the accepted outline. Do
-not edit it. Try to show it is wrong. Each unit has one lens.
+not edit it. Try to show it is wrong.
 
-Unit 1, the whole set: check that every outline acceptance criterion is
-owned by exactly one spec and says what the outline says; that no spec goes
-past the outline or the non-goals, beyond the additions brief.md lists; that
-each shared contract is pinned identically everywhere it is used; that each
-spec leaves the next what its brief says; that every outline decision,
-accepted assumption, Minions default and accepted mock Binding reaches the
-specs it affects; that every spec meets the spec budget or its reason is
-in the map, no spec implements, requires or tests a later-list item, no two
-specs change the same behaviour, each spec's closed file list matches its
-brief and outline steps, and no split left a gap or shared ownership; that every dial
-matches the evidence; and the manifest
-against minions-context.md and the specs, then the consistency rules in
-order. For each critic finding a checks file marks fixed, check that the
-changed lines settle it, using the finding and the evidence it cites. Do
-not otherwise repeat the cold reads or critic passes: look for what no
-single spec shows.
-
-Unit 2, reader test: read only the user's part, as a developer who has read
-the outline and nothing else. Find every term, label or ID used before it is
-explained, every Minions ticket whose reason or outline steps are missing,
-every change from the outline that is not explained, every claim the
-reader could not check, and any wording that frames the edge or the later
-list negatively rather than as a trade-off. Check the part against the user-response skill file,
-then against the manifest and specs ticket for ticket.
+Check the whole set: that every outline acceptance criterion is owned by
+exactly one spec and says what the outline says; that no spec goes past the
+outline or the non-goals, beyond the additions brief.md lists; that each
+shared contract is pinned identically everywhere it is used; that each spec
+leaves the next what its brief says; that every outline decision, accepted
+assumption, Minions default and accepted mock Binding reaches the specs it
+affects; that every spec meets the spec budget or its reason is in the map,
+no spec implements, requires or tests a later-list item, no two specs change
+the same behaviour, each spec's closed file list matches its brief and
+outline steps, every For the spec item appears in the spec that owns its
+criterion, and no split left a gap or shared ownership; that every dial
+matches the evidence; and the manifest against minions-context.md and the
+specs, then the consistency rules in order. For each critic finding a checks
+file marks fixed, check that the changed lines settle it, using the finding
+and the evidence it cites. Do not otherwise repeat the cold reads or critic
+passes: look for what no single spec shows.
 
 Record each finding with an ID such as <ticket ID>/F-001, its owner's file,
 the quoted line, evidence, a severity of blocker, major, minor or low, and
 whether it needs a user decision under the shared test. Mark a finding that
-would add behaviour the user did not accept. Record per unit the checks that
-found nothing and the remaining uncertainty.
+would add behaviour the user did not accept. Record the checks that found
+nothing and the remaining uncertainty.
 ```
 
 ## Refresh (plan-author, added unit)
@@ -463,6 +480,6 @@ Reads: `minions-context.md` and `plan.md`.
 ```text
 This unit updates the Filing part from the live data on Reads: the manifest
 values that differ, the Minions source time, and the filing blockers. Raise
-the revision under the Revisions rule. If a change would alter spec text or
-the user's part, block and name it.
+the revision under the Revisions rule. If a change would alter spec text,
+block and name it.
 ```
