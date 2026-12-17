@@ -644,6 +644,10 @@ One orchestrated-run instance: a coordinated body of work with shared run files,
 Avoid:
 - using **run** for a ticket execution or a shell command when the process instance is meant
 
+### Run code
+
+A short label such as `RUN-3F49A6C2DE` derived from the resolved run directory. It distinguishes similarly named runs in the ask index, ask pages, notifications, and chat. It is independent of the display name and archive status. It does not replace the ledger key in URLs or the ticket ID within a run.
+
 ### Run file
 
 A run-level state document the orchestrator writes, except that an active agent ticket file is owned by its subagent. Kinds: goals, non-goals, unknowns, working hints, log, pillars, modules, roster, tickets and ticket inboxes. Ask pages, stored under the run, are derived artifacts, not run files or recovery sources; the run's ledger registration only points the device action ledger at the run. A change plan is persistent memory stored under the run and owned by its Plan ticket's active worker; it is not a run file. A mock or concept under `mocks/` is persistent memory stored under the run and owned by its Explore Options ticket's active worker; it is not a run file. Current filenames are the layout, not the concepts.
@@ -1060,7 +1064,7 @@ An orchestrator-written, self-contained HTML copy of one current return-to-user 
 
 ### Ask index
 
-The device-level action ledger page shared by every orchestrated run on the machine. The bundled ledger script copies it from the index template into the action ledger directory when it is missing or its `ledger-version` is older, and serves it from a local ledger server. It polls the ledger server, which derives each registered run's asks from its ticket YAML and ask pages, lists each run in its own section and, when the user opts in, sends a browser notification for each new presented ask found while it is in the background, and one more when an unsettled ask clears. A presented row whose ask is unsettled carries a "May change" tag and a check count. Each live row names the requested action and why it exists and links the ticket and ask page. It is a derived artifact, not a run file, presentation state or a source for compaction recovery. Withdrawn, answered and upcoming asks are not live rows; upcoming involvement appears separately without presenting its ask, while withdrawn and answered asks remain available under Previous asks.
+The device-level action ledger page shared by every orchestrated run on the machine. The bundled ledger script copies it from the index template into the action ledger directory when it is missing or its `ledger-version` is older, and serves it from a local ledger server. It polls the ledger server, which derives each registered run's asks from its ticket YAML and ask pages. All runs is the default inbox. A run folder filters the inbox without moving files. Folders sort by last ticket update and asks by presentation time, newest first by default. The reading pane links the ticket, ask page and review resources. Copy to chat prepares a reply for the original conversation without submitting it. With browser notifications enabled, the index sends a notification for each new presented ask found in the background and one more when an unsettled ask clears. A presented row whose ask is unsettled carries a "May change" tag and a check count. Each live row names the requested action and why it exists. The index is a derived artifact, not a run file, presentation state or a source for compaction recovery. Withdrawn, answered and upcoming asks are not live rows; upcoming involvement appears separately without presenting its ask, while withdrawn and answered asks remain available under Previous asks.
 
 Completed runs move to an Archived runs section. Their registrations, tickets,
 and ask pages remain available for reference; archiving removes them only from
