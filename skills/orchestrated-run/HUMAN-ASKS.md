@@ -43,6 +43,10 @@ into its data.
 The ask index is shared by every run on the device. Use this skill's
 `scripts/ledger.py` with Python 3.9 or later:
 
+- `python3 <skill>/scripts/ledger.py code <run-dir>` prints the run code
+  without starting or changing the ledger. It derives a short code such as
+  `RUN-3F49A6C2DE` from the resolved run directory. The code survives changes
+  to the display name, resuming, and archiving; moving the directory changes it.
 - `python3 <skill>/scripts/ledger.py register <run-dir>` registers the run,
   then starts the ledger and prints the index URL. It is safe to repeat.
 - `python3 <skill>/scripts/ledger.py complete <run-dir>` archives the
@@ -73,8 +77,10 @@ The ledger server derives every registered run's asks from its files; the
 orchestrator writes no ask records for it. It reads ticket YAML `presentation`,
 `status`, `type`, and `title` from `tickets/`, plus `may_withdraw_on` and the
 `status` and `title` of the tickets it names, and `ask.summary`, `ask.why`, and
-`presentation.presentedAt` from the ticket's ask page. The index polls every 5
-seconds and on Refresh. It:
+`presentation.presentedAt` from the ticket's ask page. For a matching presented
+page, `/runs` also supplies its plain ask data, covered tickets and metadata for
+the reading pane. A missing or unreadable detail leaves the ticket and any
+original page available. The index polls every 5 seconds and on Refresh. It:
 
 - makes a live row of each ticket with `presentation: presented` that is not
   `resolved` or `cancelled`;
@@ -102,11 +108,20 @@ first presentation in chat or count as a successful open in the current client.
 
 `ask-detail.html` has one `askPageData` object. The one-sentence summary,
 resources, ordered sections, steps, commands, expected reply, ticket metadata,
-and presentation lifecycle all live in that object. `ask.summary` carries that
-sentence and `ask.why` why the ask matters to the user. `expectedReply.body`
-states what the returned result must contain. Its examples omit the ask ticket
-ID because the renderer displays and copies each as `<ask-ticket-id>: <reply>`.
-For a finite choice, include one complete reply example per option.
+and presentation lifecycle all live in that object. Set `run.code` to the
+output of `ledger.py code <run-dir>` on every page-data write, even if ledger
+registration failed. `ask.summary` carries that sentence and `ask.why` why the
+ask matters to the user. `expectedReply.body` states what the returned result
+must contain. Its examples omit the run code and ask ticket ID because the
+renderer displays and copies each as `<run-code> <ask-ticket-id>: <reply>`.
+For a finite choice, include one complete reply example per option. When one
+item answers the whole decision, set that item's `reply` to the exact example
+so the user can select it in the inbox. Do not turn partial decisions or
+acceptance into choices. On resources, use `kind` when known (`mock`,
+`prototype`, `plan`, `spec`, `ticket` or `link`), with the label, URL, detail
+and availability state. Prefer ledger URLs for run-local resources. Pages from
+before run codes show the code next to the name when served by the ledger;
+their saved files gain it on their next template update.
 For Human and Agent Task, replace the current ask data rather than appending
 earlier turns. `ticket.mayWithdrawOn` mirrors the ticket YAML IDs as history.
 `presentation.unsettled` is a snapshot, `{ at, checks }`, recomputed from
@@ -121,7 +136,9 @@ sections, and put useful complete replies in `expectedReply.examples`. The
 template makes the ask ID, covered IDs, and each example response individually
 copyable.
 
-Keep data as plain text. Do not add HTML, executable values, secret values, or
+Use JSON for the value assigned to `askPageData` (double-quoted keys and
+strings, no comments inside the object). The inbox also reads older pages
+with bare keys and trailing commas. Keep data as plain text. Do not add HTML, executable values, secret values, or
 unsupported information to the detail object. Keep its `ask.summary`, `ask.why`,
 and `presentation.presentedAt` values double-quoted strings on one line so the
 index can read them. If a template
@@ -219,6 +236,7 @@ what to look at, and the expected reply. It does not restate the task.
 
 One page represents one human ticket. It contains:
 
+- the run code and run name;
 - full ticket ID, type, and ticket path;
 - every covered implementation ticket ID for a grouped inspection;
 - the one-sentence summary of the ask;
@@ -241,8 +259,12 @@ Interaction log entry, not previous turns.
 
 ## Index
 
-The ask index has one section per registered run, each with its own live table
-and upcoming list. Each live row shows:
+The ask index opens on All runs. Active run folders show the project, run ID,
+copyable run code, last update and presented count. Runs sort by latest ticket
+update and asks by presentation time, newest first by default. The lists sort
+independently. Selecting a folder filters the inbox, upcoming work and history.
+Selecting a row opens its reading pane with ticket and ask-page links. Archived
+runs and notifications include the same run code. The row and pane show:
 
 - the ask page's summary sentence;
 - why the ask matters to the user;
@@ -250,6 +272,12 @@ and upcoming list. Each live row shows:
 - a "May change" tag and check count while the ask is unsettled;
 - presentation time;
 - a link to the ask page.
+
+The inbox keeps drafts in memory for the run key, ticket ID and presentation
+time. A draft or clipboard copy is not a reply. Copy to chat includes the run
+code and ticket ID. The user pastes it into the original conversation. Drop
+the draft when the presentation changes or leaves the live list. Questions
+in a separate CLI session never count as answers.
 
 Do not describe `upcoming` tickets as waiting. The index may list upcoming
 human involvement in a separate section, but it must not present the ask or
@@ -387,6 +415,13 @@ call in the same turn does not count, because the client may fold it into
 the agent's working steps; an ask too long for a form's prompt goes in chat
 text with no form, under Answer before asking in `user-response`.
 
+Show the run code in the first presentation, including inside the prompt of
+a structured question form. Keep it as a label outside the ask sentence.
+Use the same code in later mentions and progress updates, once per run in
+each message. If the user includes a run code with a reply, check it against
+the current run before treating the reply as an answer. A reply without the
+code is still valid when its run is clear.
+
 Build it from the ticket, not earlier chat. Writing the ask governs every type
 below; each list is the extra payload that type carries, not a substitute:
 
@@ -432,9 +467,10 @@ For an unsettled ask:
   provisional until the named checks finish.
 - Send no all-clear message.
 
-Do not add unsupported hints. Do not paste ticket metadata, Reads, related run
-IDs, or the process reason. The model ask is the only exception. Acceptance is not an options question; present it directly and
-wait for the user's reply.
+Do not add unsupported hints. Do not paste ticket metadata, Reads, internal
+run IDs, or the process reason. The model ask is the only exception.
+Acceptance is not an options question; present it directly and wait for the
+user's reply.
 
 After that same ask has been presented once, later user-visible messages may
 replace the full repeat. The condensed line for each presented ticket

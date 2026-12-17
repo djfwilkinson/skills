@@ -13,12 +13,14 @@
      *
      * summary: one sentence stating the ask. why: why it matters to the user.
      * Covered tickets: [{ id, path, href }]
-     * Resources: [{ label, href, detail, state }]
-     * Sections: [{ heading, body, items: ["Text", { text, detail, code }] }]
+     * Resources: [{ label, href, detail, state, kind }] (optional kind: mock, prototype, plan, spec, ticket, link)
+     * Sections: [{ heading, body, items: ["Text", { text, detail, code, reply }] }]
+     * Optional reply on a decision item is one complete expectedReply example for the inbox.
      * Explain what to inspect or compare and which observations distinguish
      * the possible replies. For choices, describe each option's visible
      * behavior, downstream effects, and whether it can be deferred.
-     * Response examples omit the ask ticket ID; the renderer prefixes it.
+     * run.code: output of scripts/ledger.py code <run-dir>.
+     * Response examples omit the run code and ask ticket ID; the renderer prefixes both.
      * Metadata: [{ label, value }]
      *
      * Set presentation.state to presented | upcoming | answered | withdrawn.
@@ -29,11 +31,12 @@
      * unreadable), empty when none; shown only when live status is unavailable.
      */
     const askPageData = {
-      templateVersion: 4,
+      templateVersion: 6,
       run: {
         id: "RUN-ID",
         name: "Run name",
-        project: "Project"
+        project: "Project",
+        code: ""
       },
       ticket: {
         id: "T-000-DIS",
@@ -340,7 +343,7 @@
       <div class="meta" aria-label="Ask metadata">
         <div class="meta-row"><span class="meta-label">State</span><span class="meta-value" id="presentation-state">Upcoming</span></div>
         <div class="meta-row"><span class="meta-label">Presented</span><time class="meta-value" id="presented-at">Not presented</time></div>
-        <div class="meta-row"><span class="meta-label">Run</span><span class="meta-value" id="run-name">Run name</span></div>
+        <div class="meta-row"><span class="meta-label">Run</span><span class="meta-value" id="run-label">Run name</span></div>
       </div>
     </section>
 
@@ -377,6 +380,7 @@
         const result = String(value ?? "").trim();
         return result || fallback;
       };
+      const runCode = text(askPageData.run?.code);
       const element = (tag, className, content) => {
         const node = document.createElement(tag);
         if (className) node.className = className;
@@ -477,8 +481,13 @@
       const renderResource = (resource) => {
         const href = safeHref(resource.href);
         const node = href ? element("a", "resource") : element("div", "resource");
-        if (href) node.href = href;
+        if (href) {
+          node.href = href;
+          node.target = "_blank";
+          node.rel = "noopener noreferrer";
+        }
         const copy = document.createElement("span");
+        if (resource.kind) copy.append(element("small", "", resource.kind));
         copy.append(element("span", "", text(resource.label, "Open resource")));
         if (resource.detail) copy.append(element("small", "", resource.detail));
         node.append(copy);
@@ -512,9 +521,10 @@
       const renderResponseExample = (value) => {
         const ticketId = text(askPageData.ticket?.id);
         const reply = text(value);
-        const prefixed = ticketId && reply !== ticketId && !reply.startsWith(`${ticketId}:`)
+        const ticketReply = ticketId && reply !== ticketId && !reply.startsWith(`${ticketId}:`)
           ? `${ticketId}: ${reply}`
           : reply;
+        const prefixed = [runCode, ticketReply].filter(Boolean).join(" ");
         const example = element("div", "response-example");
         example.append(element("code", "", prefixed), copyButton(prefixed));
         return example;
@@ -536,7 +546,7 @@
         const why = text(askPageData.ask?.why);
         byId("ask-why").textContent = why;
         byId("ask-why").hidden = !why;
-        document.title = `${text(askPageData.ask?.title, "Human ask")} · ${text(askPageData.ticket?.id, "Ticket")}`;
+        document.title = [runCode, text(askPageData.ask?.title, "Human ask"), text(askPageData.ticket?.id, "Ticket")].filter(Boolean).join(" · ");
 
         const stateNode = byId("presentation-state");
         stateNode.textContent = state[0].toUpperCase() + state.slice(1);
@@ -544,7 +554,7 @@
         const presentedAt = byId("presented-at");
         presentedAt.textContent = presentation.presentedAt ? formatDate(presentation.presentedAt) : "Not presented";
         if (presentation.presentedAt) presentedAt.dateTime = presentation.presentedAt;
-        byId("run-name").textContent = `${text(askPageData.run?.project, "Project")} · ${text(askPageData.run?.name, "Run")}`;
+        byId("run-label").textContent = [runCode, text(askPageData.run?.project, "Project"), text(askPageData.run?.name, "Run")].filter(Boolean).join(" · ");
 
         const noticeText = lifecycleMessage({ ...presentation, state });
         const notice = byId("lifecycle-notice");

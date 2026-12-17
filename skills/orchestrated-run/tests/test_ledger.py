@@ -92,6 +92,111 @@ class LedgerTests(unittest.TestCase):
         start.assert_called_once_with(show_url=False)
         self.assertNotIn("archivedAt", ledger.read_json(path)["run"])
 
+    def test_run_code_is_available_without_starting_the_ledger(self):
+        run_alias = self.run / ".." / self.run.name
+        with mock.patch.object(ledger, "start") as start, mock.patch("builtins.print") as output:
+            ledger.show_code(run_alias)
+
+        start.assert_not_called()
+        code = output.call_args.args[0]
+        self.assertRegex(code, r"^RUN-[0-9A-F]{10}$")
+        self.assertEqual(code, ledger.run_code(self.run))
+
+    def test_ledger_codes_distinguish_same_name_and_survive_archive_and_resume(self):
+        path = self.registration(name="Review checkout")
+        other = self.run.with_name("run-2")
+        other.mkdir()
+        other_data = {"run": {"name": "Review checkout", "dir": str(other)}}
+        other_path = ledger.run_file(other)[2]
+        ledger.write_json(other_path, other_data)
+        handler = mock.Mock(path="/runs")
+
+        ledger.Handler.do_GET(handler)
+        views = {view["key"]: view["run"] for view in json.loads(handler.send.call_args.args[0])}
+        code = views[path.stem]["code"]
+        self.assertEqual(code, ledger.run_code(self.run))
+        self.assertNotEqual(code, views[other_path.stem]["code"])
+
+        with (
+            mock.patch.object(ledger, "start"),
+            mock.patch.object(ledger, "saved_port", return_value=47400),
+            mock.patch("builtins.print"),
+        ):
+            ledger.complete(self.run)
+            self.assertEqual(code, ledger.run_view(path.stem, ledger.read_json(path))["run"]["code"])
+            ledger.register(self.run, "Review checkout wording")
+            view = ledger.run_view(path.stem, ledger.read_json(path))
+            self.assertEqual(code, view["run"]["code"])
+            self.assertEqual(view["run"]["name"], "Review checkout wording")
+
+    def test_served_legacy_ask_shows_run_code_without_changing_saved_html(self):
+        path = self.registration()
+        page = self.run / "asks" / "T-001-DIS.html"
+        original = b'<span class="meta-value" id="run-name">Run name</span>'
+        page.write_bytes(original)
+        handler = mock.Mock(path=f"/r/{path.stem}/asks/{page.name}")
+
+        ledger.Handler.do_GET(handler)
+
+        body, kind = handler.send.call_args.args
+        self.assertEqual(kind, "text/html")
+        self.assertIn(ledger.run_code(self.run).encode("ascii"), body)
+        self.assertIn(b'<span id="run-name">Run name</span>', body)
+        self.assertEqual(page.read_bytes(), original)
+
+    def test_current_ask_template_is_served_unchanged(self):
+        path = self.registration()
+        page = self.run / "asks" / "T-001-DIS.html"
+        original = ledger.TEMPLATE.with_name("ask-detail.html").read_bytes()
+        page.write_bytes(original)
+        handler = mock.Mock(path=f"/r/{path.stem}/asks/{page.name}")
+
+        ledger.Handler.do_GET(handler)
+
+        handler.send.assert_called_once_with(original, "text/html")
+
+    def test_reading_pane_uses_plain_data_from_a_matching_presentation(self):
+        path = self.registration()
+        self.add_answered_ask()
+        ticket = self.run / "tickets" / "T-001-DIS.md"
+        ticket.write_text(ticket.read_text().replace("resolved", "active").replace("answered", "presented"))
+        page = self.run / "asks" / "T-001-DIS.html"
+        html = r'''<script>const askPageData = {
+          ticket: { id: "T-001-DIS", covered: [{id: "T-002-IMP"}] },
+          presentation: {state: "presented", presentedAt: "2026-12-17T12:00:00Z"},
+          ask: {summary: "Check \"the total\", }", why: "Today: two choices",
+                resources: [{href: "../mocks/total.html", kind: "mock"}],
+                expectedReply: { examples: ["yes", "detail",] },},
+        };</script>'''
+        page.write_text(html)
+        view = ledger.run_view(path.stem, ledger.read_json(path))
+        detail = view["asks"][0]["detail"]
+        self.assertEqual(detail["ask"]["summary"], 'Check "the total", }')
+        self.assertEqual(detail["ask"]["expectedReply"]["examples"], ["yes", "detail"])
+        self.assertEqual(detail["covered"][0]["id"], "T-002-IMP")
+        self.assertEqual(detail["ask"]["resources"][0]["kind"], "mock")
+        for bad in (html.replace("T-001-DIS", "T-009-DIS"),
+                    html.replace('"presented"', '"withdrawn"'),
+                    html.replace('"detail"', "getAnswer()")):
+            page.write_text(bad)
+            self.assertNotIn("detail", ledger.run_view(path.stem, ledger.read_json(path))["asks"][0])
+        page.write_text(html)
+        ticket.write_text(ticket.read_text().replace("presented", "upcoming"))
+        self.assertNotIn("detail", ledger.run_view(path.stem, ledger.read_json(path))["asks"][0])
+
+    def test_archive_requires_eligibility_and_preserves_asks(self):
+        path = self.registration()
+        self.add_answered_ask()
+        handler = mock.Mock(path=f"/r/{path.stem}/complete", headers={"X-Action-Ledger": "complete"})
+        (self.run / "GOALS.md").write_text("### Status\nactive\n")
+        ledger.Handler.do_POST(handler)
+        self.assertEqual(handler.send_error.call_args.args[0], 409)
+        self.assertNotIn("archivedAt", ledger.read_json(path)["run"])
+        (self.run / "GOALS.md").write_text("### Status\nachieved\n")
+        ledger.Handler.do_POST(handler)
+        self.assertIn("archivedAt", ledger.read_json(path)["run"])
+        self.assertEqual(len(ledger.run_view(path.stem, ledger.read_json(path))["history"]), 1)
+
     def test_invalid_historical_page_does_not_break_archived_view(self):
         self.add_answered_ask(invalid_page=True)
         path = self.registration(archivedAt="2026-10-22T08:00:00Z")
@@ -143,6 +248,7 @@ class LedgerTests(unittest.TestCase):
         view = ledger.run_view("project--moved-run", data)
 
         self.assertTrue(view["run"]["dirMissing"])
+        self.assertEqual(view["run"]["code"], ledger.run_code(missing))
         self.assertEqual(view["history"], [])
 
     def test_start_stops_if_older_server_survives(self):

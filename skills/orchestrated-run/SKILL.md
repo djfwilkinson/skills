@@ -118,8 +118,9 @@ Objective; the orchestrator owns an active `Human and Agent Task`. See
 ## Start the run
 
 1. Create the placeholder files. Apply the `.agent-runs/` gitignore rule above.
-   Register the run in the action ledger under `HUMAN-ASKS.md`; a failure does
-   not block the run. When resuming a run, register it again.
+   Get the run code and register the run in the action ledger under
+   `HUMAN-ASKS.md`. A registration failure does not block the run or prevent
+   getting its code. When resuming a run, get its code and register it again.
 2. Copy the default model database to the machine model database when it is
    missing, and choose each slot's model under Choosing a model in `PERSONAS.md`.
 3. Create one bootstrap Research ticket for the `researcher` with one unit per
@@ -868,6 +869,11 @@ Review of completed work may put the accepted change plan on Reads.
 
 ## Progress updates
 
+Include the run code once per run in user-facing messages about the run,
+including the opening message, direct questions, asks, progress updates,
+and completion. Use the same code as the ledger and ask pages, with the run
+name when introducing it. See `HUMAN-ASKS.md` for how to get the code.
+
 For chat progress, a ticket is closed when its status becomes `resolved` or `cancelled`.
 
 After a reconciliation pass closes one or more tickets, resume and dispatch
@@ -941,6 +947,8 @@ recorded `running` has a newer checkpoint than the log, or the client shows it
 ended, treat it as parked.
 Planning depth is recovered from `WORKINGHINTS.md`.
 Reapply its Plan and Plan Review gate before acting on recovered tickets.
+Recover the run code from the run directory with `ledger.py code <run-dir>`
+before the next user-visible message.
 
 Before acting on any active, ready, or presented ticket, read its schema and
 exact type contract in `TICKET-CONTRACTS.md`.

@@ -4,217 +4,683 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="ledger-version" content="10">
+  <meta name="ledger-version" content="12">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Action ledger</title>
-  <!--
-    Device-level ask index, served by scripts/ledger.py. Do not edit per run.
-    Raise ledger-version with every change; ledger.py replaces older copies.
-    /runs returns one entry per registered run, derived by the server from
-    ticket YAML and ask pages:
-    [{ "key": "project--run",
-       "run": { "id": "run", "name": "Run name", "project": "project", "dir": "/run", "updatedAt": "<ISO>",
-                "looksComplete": false, "archivedAt": "<ISO or absent>" },
-       "asks": [{ "id": "T-014-DIS", "type": "Discuss/Gather Inputs", "presentation": "presented",
-                  "action": "<ask page summary, or ticket title>", "reason": "<ask page why>",
-                  "presentedAt": "<ISO>",
-                  "checks": [{ "id": "T-011-REV", "title": "<ticket title>", "status": "active" | null }] }] }]
-    checks lists the open links of a presented ask (its may_withdraw_on tickets that are not resolved or
-    cancelled). A null status means the link's status is unavailable. It is empty otherwise.
-    Links resolve under the run directory: asks/<id>.html and tickets/<id>.md.
-  -->
-  <style>
-    :root { --bg: #f6f7f9; --surface: #fff; --soft: #f0f2f5; --text: #191b1f; --muted: #656b76; --line: #dde1e7; --accent: #3d63dd; --accent-soft: #edf2ff; --success: #1f7a4c; --warning: #946200; --warning-soft: #fff4d6; --danger: #b42318; }
-    @media (prefers-color-scheme: dark) {
-      :root { --bg: #111317; --surface: #181b20; --soft: #20242b; --text: #f2f3f5; --muted: #a4aab4; --line: #30353d; --accent: #89a2ff; --accent-soft: #222b4d; --success: #70d6a3; --warning: #f2c66d; --warning-soft: #392f1b; --danger: #ff8b83; }
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-    main { width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0 64px; }
-    header { display: flex; justify-content: space-between; align-items: end; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
-    h1 { margin: 0; font-size: clamp(26px, 4vw, 38px); letter-spacing: -.035em; }
-    h2 { margin: 0 0 12px; font-size: 14px; }
-    small, .muted, time { color: var(--muted); font-size: 12px; }
-    button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-    button:disabled { cursor: default; opacity: .6; }
-    button { padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
-    .stats { display: flex; gap: 30px; margin: 24px 0; }
-    .stats strong { display: block; font-size: 22px; }
-    .error { padding: 12px 16px; border: 1px solid var(--danger); border-radius: 12px; color: var(--danger); }
-    .panel { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-    table { width: 100%; border-collapse: collapse; }
-    th { padding: 10px 14px; background: var(--soft); color: var(--muted); font-size: 11px; letter-spacing: .05em; text-align: left; text-transform: uppercase; }
-    td { padding: 16px 14px; border-top: 1px solid var(--line); vertical-align: top; }
-    td:first-child { min-width: 190px; font-weight: 650; }
-    a { color: var(--accent); font-weight: 650; text-decoration: none; }
-    .open { padding: 7px 10px; border-radius: 8px; background: var(--accent-soft); white-space: nowrap; }
-    .empty { padding: 28px; color: var(--muted); text-align: center; }
-    .done { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 14px 14px 18px; color: var(--muted); font-size: 13px; }
-    .done strong { display: inline-flex; align-items: center; gap: 8px; margin-right: 6px; color: var(--success); font-size: 12px; }
-    .done strong::before { width: 7px; height: 7px; border-radius: 50%; background: currentColor; content: ""; }
-    .ghost { flex: none; padding: 6px 10px; border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 650; }
-    .ghost:hover { background: var(--accent-soft); color: var(--accent); }
-    .ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; color: var(--accent); }
-    .run { margin-top: 32px; }
-    details.archive { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 20px; }
-    details.archive > summary { cursor: pointer; color: var(--muted); font-weight: 650; }
-    details.previous { margin-top: 18px; }
-    details.previous > summary { cursor: pointer; color: var(--muted); font-size: 12px; font-weight: 650; }
-    .run-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 12px; }
-    .run-head h2 { margin: 0; font-size: 18px; }
-    h3 { margin: 20px 0 10px; font-size: 13px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
-    .item { padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); }
-    .item strong { display: block; color: var(--text); }
-    .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--warning-soft); color: var(--warning); font-size: 11px; font-weight: 700; }
-    .tag-note { display: block; margin-top: 2px; color: var(--warning); font-size: 12px; font-weight: 500; }
-    .tag-note.bad { color: var(--danger); }
-  </style>
+<style>
+:root{
+  --paper:#fff;--rail:#f5f6f9;--soft:#f8f9fb;--hover:#eef0f5;--line:#e3e6ed;--stroke:#ccd1dc;
+  --ink:#1a2132;--text:#384255;--muted:#626d81;--blue:#4545bb;--active:#eceeff;--wash:#f3f4ff;
+  --button:#4b48c7;--btnhover:#3936a7;--btntext:#fff;--gold:#875605;--warm:#fff5dc;--shadow:#101b3425;
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; color:var(--ink);background:var(--paper);
+}
+@media(prefers-color-scheme:dark){
+  :root{--paper:#191c24;--rail:#13161d;--soft:#1f232e;--hover:#292e3a;--line:#303644;--stroke:#444d60;
+    --ink:#f4f5fb;--text:#c5ccdb;--muted:#a0abc0;--blue:#b3b6ff;--active:#30335c;--wash:#252942;
+    --button:#b3b6ff;--btnhover:#cbcaff;--btntext:#151632;--gold:#f4cb80;--warm:#372d1b;--shadow:#0006}
+}
+*{box-sizing:border-box;min-width:0}
+body,h1,h2,h3,p{margin:0}
+body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100dvh;overflow:hidden}
+button,select,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:none;border:0;border-radius:7px;padding:7px 10px;text-align:left;font-size:13px;font-weight:550;line-height:1.4}
+button:hover:not(:disabled),.sort:hover{background:var(--hover)}
+button:disabled{opacity:.4;cursor:default}
+button,select,summary{touch-action:manipulation}
+button:focus-visible,summary:focus-visible,.sort:focus-within,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button,textarea,summary{overflow-wrap:anywhere}
+summary{cursor:pointer}
+[hidden]{display:none!important}
+svg{display:block;flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+small,.small,time{font-size:12px;color:var(--muted);line-height:1.45}
+b,strong{font-weight:620}
+code,.mono{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.row,.between{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+.wrap{flex-wrap:wrap}
+.label{font-size:11px;line-height:1.4;letter-spacing:.085em;font-weight:680;color:var(--muted);text-transform:uppercase}
+.icon{padding:7px;flex:none;color:var(--muted)}
+.icon svg{width:16px;height:16px}
+.link{color:var(--blue);padding:5px 6px}
+.link:hover:not(:disabled){background:var(--active)}
+.primary{background:var(--button);color:var(--btntext);padding:10px 16px;font-weight:610;white-space:nowrap;border-radius:8px}
+.primary:hover:not(:disabled){background:var(--btnhover)}
+.primary:disabled{opacity:1;background:var(--hover);color:var(--muted)}
+.outline{border:1px solid var(--stroke);background:var(--paper)}
+.top{min-height:62px;border-bottom:1px solid var(--line);padding:12px 22px;gap:20px}
+.brand{gap:11px}
+.brand b{font-size:18px;letter-spacing:-.04em;white-space:nowrap}
+.logo{width:30px;height:30px;flex:none;background:var(--button);color:var(--btntext);border-radius:9px;display:grid;place-items:center}
+.logo svg{width:21px;height:21px;stroke-width:2}
+.slash{color:var(--stroke);font-size:20px;font-weight:350;margin:0 4px}
+#scope{font-size:14px;color:var(--text);font-weight:530;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topnav{gap:5px;flex:none}
+.topnav button{border:1px solid transparent;color:var(--muted)}
+.topnav button[aria-expanded=true]{color:var(--blue);background:var(--wash);border-color:var(--line)}
+.topnav button:hover{border-color:var(--stroke)}
+#desk{display:flex;min-height:0;overflow:hidden}
+.pane{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--stroke) transparent}
+#folders{width:clamp(248px,19vw,292px);flex:none;background:var(--rail);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:19px}
+#folders>*{flex:none}
+#list{width:clamp(318px,26vw,402px);flex:none;border-right:1px solid var(--line)}
+#reader{flex:1;container:reader / inline-size}
+.folder{width:100%;justify-content:flex-start;gap:11px;padding:11px 10px;border-radius:9px;margin:2px 0}
+.folder>svg{color:var(--muted);width:18px;height:18px}
+.folderbody{display:grid;gap:3px;flex:1}
+.folder b{font-size:13.5px;letter-spacing:-.01em}
+.folder time{font-size:11.5px;white-space:nowrap}
+.folder small{font-weight:420}
+.runEntry{position:relative}
+.runEntry .folder{padding-bottom:34px}
+.runRef{position:absolute;bottom:8px;left:37px;padding:3px 4px;font-size:11px;color:var(--muted);line-height:1.4}
+.runRef svg{width:13px;height:13px}
+.runRef:hover{color:var(--blue)}
+.runRef code{font-size:11px;white-space:nowrap}
+.runEntry .folderbody small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folderId{font-size:10.5px;color:var(--muted);font-weight:400}
+.count{display:inline-grid;place-items:center;padding:2px 7px;min-width:22px;border-radius:6px;font-size:12px;line-height:17px;font-weight:620;color:var(--text);background:var(--hover)}
+.folder[aria-current=true],.folder[aria-current=true]:hover{background:var(--active);color:var(--blue)}
+.folder[aria-current=true]>svg{color:var(--blue)}
+.folder[aria-current=true] .count{color:var(--btntext);background:var(--button)}
+.folder.all{padding:12px 10px;margin:0;font-size:14px}
+.folder.all b{flex:1;font-size:14px}
+.fhead{margin:0 5px 5px 10px;gap:5px;flex-wrap:wrap}
+.sort{position:relative;display:inline-flex;align-items:center;gap:4px;border-radius:5px;padding:5px;color:var(--muted);font-size:12px;line-height:1.4;white-space:nowrap;font-weight:510}
+.sort select{position:absolute;inset:0;width:100%;height:100%;opacity:0;appearance:none}
+.sort svg{width:13px;height:13px}
+.extra{margin:0 10px;border-top:1px solid var(--line);padding:19px 0 0}
+.extra h3{margin-bottom:13px}
+.annotation{display:flex;align-items:flex-start;gap:9px;margin:15px 0;font-size:13px;line-height:1.45;color:var(--text)}
+.annotation svg{width:15px;height:15px;color:var(--muted);margin-top:2px}
+.annotation small{display:block;margin-top:3px}
+.annotation:last-child{margin-bottom:0}
+.archive{margin-top:auto;border-top:1px solid var(--line);padding:10px 0 0}
+.archive summary,.history summary{font-size:13px;font-weight:550;color:var(--muted);padding:7px 4px}
+.archive summary:hover,.history summary:hover{color:var(--ink)}
+.archive p,.history p{font-size:12px;padding:8px;color:var(--text)}
+.listHead{position:sticky;top:0;z-index:1;background:var(--paper);border-bottom:1px solid var(--line);padding:18px 16px 17px 21px;flex-wrap:wrap}
+.listHead h2{font-size:16px;letter-spacing:-.025em;font-weight:650}
+.listHead .sort{font-size:12.5px}
+.ask{display:grid;gap:6px;justify-content:stretch;align-content:start;width:100%;border-radius:0;border-bottom:1px solid var(--line);padding:17px 20px 16px 18px;border-left:3px solid transparent;line-height:1.48;font-weight:400}
+.ask[aria-current=true],.ask[aria-current=true]:hover{border-left-color:var(--blue);background:var(--wash)}
+.ask b{font-size:15px;letter-spacing:-.018em;line-height:1.36}
+.ask .category{color:var(--muted);font-size:12px;font-weight:550}
+.ask .category svg{width:15px;height:15px}
+.ask .category time{flex:none;font-weight:450}
+.ask[aria-current=true] .category>.row,.ask[aria-current=true] b{color:var(--blue)}
+.summary{color:var(--text);font-size:13px}
+.askMeta{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+.askMeta .mono{font-size:11.5px}
+.draftTag{color:var(--blue);font-weight:600;font-size:12px}
+.typeHint{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)}
+.typeHint svg{width:14px;height:14px}
+.resources{display:grid;gap:7px;margin-top:22px}
+.resources h2{margin-bottom:3px}
+.resourceLink{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:13px;border:1px solid var(--line);padding:12px 14px;border-radius:10px;color:var(--text);text-decoration:none;line-height:1.35}
+.resourceLink:hover,.resourceLink:focus-visible{background:var(--wash);border-color:var(--blue)}
+.resourceLink b{color:var(--ink);font-size:14px}
+.resourceLink small{display:block;margin-top:3px}
+.resourceLink>svg{color:var(--muted);width:15px;height:15px}
+.resourceIcon{width:35px;height:35px;display:grid;place-items:center;border-radius:8px;color:var(--blue);background:var(--active)}
+.resourceIcon svg{width:19px;height:19px}
+.resourceIcon.brief{color:var(--text);background:var(--hover)}
+.resourceIcon.flow{color:var(--green);background:var(--mint)}
+:root{--green:#16654f;--mint:#e2f4ec}
+@media(prefers-color-scheme:dark){:root{--green:#94e3c1;--mint:#1b3c34}}
+.flag{display:inline-flex;align-items:center;gap:4px;width:fit-content;background:var(--warm);color:var(--gold);font-size:11.5px;font-weight:620;border-radius:5px;padding:3px 6px}
+.flag svg{width:13px;height:13px}
+#list .extra,#list .history{margin:0 20px}
+#list .extra{border-top:none;border-bottom:1px solid var(--line);padding-bottom:17px}
+.history{padding:15px 0 24px}
+.history .annotation{margin:12px 4px}
+.readerHead{padding:14px clamp(17px,4cqi,48px);min-height:63px;position:sticky;top:0;z-index:2;background:var(--paper);border-bottom:1px solid var(--line)}
+.readerHead .row{gap:3px}
+.readerHead .pageCount{padding:0 6px;color:var(--muted);font-size:12px;white-space:nowrap}
+.readerHead .link{margin-left:-5px}
+.sep{height:19px;width:1px;background:var(--line);margin:0 8px}
+.sheet{max-width:880px;margin:0 auto;padding:clamp(25px,5cqi,48px) clamp(20px,5.5cqi,60px) 52px}
+.eyebrow{color:var(--blue);font-weight:600;font-size:13px}
+.eyebrow .project{color:var(--muted);font-weight:480}
+.eyebrow svg{width:15px;height:15px;color:var(--muted)}
+h1{font-size:clamp(25px,4.25cqi,33px);line-height:1.2;letter-spacing:-.04em;font-weight:665;margin:12px 0;text-wrap:balance}
+.lead{color:var(--text);font-size:15.5px;line-height:1.58;max-width:70ch}
+.body{display:grid;gap:25px;margin-top:27px;align-items:start}
+.body p{color:var(--text);line-height:1.62}
+.body h2{font-size:15px;font-weight:640;letter-spacing:-.012em;margin-bottom:12px}
+.options{display:grid;gap:10px}
+.option{display:flex;align-items:flex-start;gap:12px;justify-content:flex-start;border:1px solid var(--stroke);border-radius:11px;padding:16px 17px;font-weight:400;width:100%;line-height:1.55}
+.option:hover:not(:disabled){background:var(--soft);border-color:var(--blue)}
+.option[aria-pressed=true],.option[aria-pressed=true]:hover{border-color:var(--blue);background:var(--wash)}
+.radio{border:1.5px solid var(--stroke);border-radius:50%;width:17px;height:17px;flex:none;margin-top:2px;display:grid;place-items:center}
+.option[aria-pressed=true] .radio{border:5px solid var(--button)}
+.option b{font-size:15px;letter-spacing:-.01em}
+.option .why{display:block;color:var(--text);margin-top:4px;font-size:14px}
+.rec{color:var(--blue);font-weight:580;font-size:11.5px;display:inline-flex;gap:3px;align-items:center}
+.rec svg{width:14px;height:14px}
+.body .reason{font-size:13px;line-height:1.55;color:var(--muted);margin-top:13px}
+.reply{border-top:1px solid var(--line);padding-top:21px}
+.reply .between h2{margin:0}
+.reply .between{margin-bottom:12px}
+.editor{border:1px solid var(--stroke);border-radius:10px;overflow:hidden;background:var(--paper)}
+.editor:focus-within{border-color:var(--blue);outline:2px solid var(--active)}
+.prefix{padding:10px 14px 0;line-height:1.6;color:var(--muted);display:block;font-size:11.5px}
+textarea{resize:vertical;display:block;border:0;width:100%;min-height:68px;line-height:1.55;padding:8px 14px 12px;background:transparent}
+textarea:focus-visible{outline:none}
+textarea::placeholder{color:var(--muted)}
+.editorBar{padding:9px 11px;border-top:1px solid var(--line);background:var(--soft);gap:8px;flex-wrap:wrap}
+.editorBar .link{font-size:12px}
+.reply .help{font-size:12px;color:var(--muted);margin-top:9px}
+#detailCommands{padding:4px 0 12px}
+#detailCommands .between{padding:6px 0;border-bottom:1px solid var(--line);margin:0}
+.notice{background:var(--warm);color:var(--gold);padding:15px 17px;border-radius:9px;margin-top:18px;font-size:13px}
+.notice p{margin-top:5px}
+.caution{color:var(--gold);font-size:12px;margin-bottom:9px;font-weight:550}
+.footer{gap:12px;padding:5px 19px;border-top:1px solid var(--line);background:var(--soft);color:var(--muted);font-size:12px;min-height:39px}
+.footer b{font-size:12px;color:var(--ink)}
+.footer .row{gap:13px}
+.footer button{padding:4px 6px;flex:none;font-size:12px}
+.footer svg{width:14px;height:14px}
+dialog{background:var(--paper);color:var(--ink);padding:0;width:min(600px,94vw);max-height:85dvh;border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 60px var(--shadow)}
+dialog::backdrop{background:#0f142854}
+.dialogTop{padding:18px 22px;border-bottom:1px solid var(--line)}
+.dialogTop h2{font-size:18px;letter-spacing:-.025em}
+#modalBody{padding:21px 24px 26px;color:var(--text);display:grid;gap:14px;line-height:1.6}
+#modalBody b{color:var(--ink)}
+#modalBody li+li{margin-top:8px}
+#modalBody ul{padding-left:19px;margin:0}
+#toast{position:fixed;z-index:6;bottom:50px;left:50%;transform:translateX(-50%);pointer-events:none;border-radius:9px;background:var(--ink);color:var(--paper);padding:11px 16px;font-size:13px;text-align:center;width:max-content;max-width:90vw}
+@container reader (min-width:980px){
+  .sheet{max-width:1230px}
+  .body{grid-template-columns:1.2fr 1fr;gap:38px}
+  .reply{border:0;background:var(--soft);padding:20px;border-radius:14px}
+  .editorBar{background:var(--paper)}
+}
+@container reader (max-width:475px){
+  .readerHead{flex-wrap:wrap;padding:11px 15px}
+  .readerHead .fullDate,.readerHead .focusText{display:none}
+  .readerHead .sep{margin:0 3px}
+  .readerHead .pageCount{padding:0 2px}
+  .option{padding:13px 12px}
+  .editorBar{padding:8px}
+  .body{gap:18px;margin-top:20px}
+  .primary{padding:9px 12px}
+}
+@media(max-width:1080px){
+  #folders{width:233px;padding-left:9px;padding-right:9px}
+  #list{width:292px}
+  .fhead{margin-left:7px;margin-right:0}
+  .folder{gap:8px}.runRef{left:33px}
+  .ask{padding:15px}
+  .listHead{padding-left:17px;padding-right:11px}
+}
+@media(max-width:740px){
+  .top{padding:10px 14px;min-height:56px;gap:7px;flex-wrap:wrap}
+  .brand{gap:8px}.brand b{font-size:16px}.logo{width:27px;height:27px}
+  .slash,#scope{display:none}
+  .topnav button{font-size:12px;padding:7px 8px;border-color:var(--line)}
+  #folders,#list,#reader{width:100%;flex:1;border:none}
+  #folders{padding:14px}
+  .folder b,.folder.all b{font-size:15px}
+  .listHead{padding:15px 17px}
+  .ask{padding:16px 19px}
+  .footer{padding:5px 12px}
+  .footer .row>span{display:none}
+  .footer .row{gap:5px}
+  .footer b{font-weight:540}
+}
+@media(max-width:390px){.topnav button{padding:6px}.brand b{font-size:15px}.footer b{font-size:11px}}
+.sheet,.history,.extra,.folderbody,.ask,.readerHead{overflow-wrap:anywhere}
+a{color:var(--blue);text-underline-offset:3px}
+.readerHead a{font-size:12px}
+.body section+section:not(.reply){margin-top:20px}
+.body p,.body li{white-space:pre-wrap}
+.body li+li{margin-top:10px}
+.body li code{display:block;background:var(--soft);padding:8px;white-space:pre-wrap}
+.editorBar{justify-content:flex-end}
+.examples{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.examples button{white-space:pre-wrap}
+.empty{padding:20px;color:var(--muted)}
+.history a,.archive a{margin-right:8px}
+.archive .annotation{display:block}
+.folderId{font-size:10.5px}
+#status[data-error=true]{color:var(--gold)}
+.reply .help{margin:8px 0}
+.resourceLink small{white-space:pre-wrap}
+.askMeta a{font-size:12px}
+@media(max-width:740px){.footer{flex-wrap:wrap}.readerHead{flex-wrap:wrap}}
+</style>
 </head>
 <body>
-  <main>
-    <header>
-      <div><small>Orchestrated runs on this device</small><h1>Action ledger</h1></div>
-      <div><time id="checked">Not checked</time> <button id="notify" type="button" hidden></button> <button id="refresh" type="button">Refresh</button></div>
-    </header>
-    <section class="stats">
-      <div><strong id="current-count">0</strong><span class="muted">Action needed now</span></div>
-      <div><strong id="upcoming-count">0</strong><span class="muted">Coming later</span></div>
-      <div><strong id="oldest-age">-</strong><span class="muted">Oldest current ask</span></div>
-    </section>
-    <p class="error" id="error" hidden>The ledger server is not answering. Asks are still complete in chat and in each run's ticket files.</p>
-    <div id="runs"></div>
-    <div id="archives"></div>
-    <p class="empty" id="no-runs" hidden>No orchestrated runs are open on this device.</p>
-    <p class="muted">Tickets remain the source of truth. This index shows derived presentation data only.</p>
-  </main>
-  <script>
-    (() => {
-      "use strict";
-      const $ = (id) => document.getElementById(id);
-      const text = (value, fallback = "") => String(value ?? "").trim() || fallback;
-      const node = (tag, content, attrs = {}) => {
-        const el = Object.assign(document.createElement(tag), attrs);
-        el.append(...[].concat(content ?? []));
-        return el;
-      };
-      const date = (value) => {
-        const d = new Date(value);
-        return Number.isNaN(d.getTime()) ? "Not recorded" : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-      };
-      const age = (asks) => {
-        const times = asks.map((a) => new Date(a.presentedAt).getTime()).filter(Number.isFinite);
-        if (!times.length) return "-";
-        const m = Math.max(0, Math.floor((Date.now() - Math.min(...times)) / 60000));
-        return m < 60 ? `${m}m` : m < 2880 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`;
-      };
-      const href = (ask, path) => `/r/${encodeURIComponent(ask.key)}/${path}/${encodeURIComponent(text(ask.id))}`;
-      const runLabel = (ask) => `${text(ask.run.project, "Project")} · ${text(ask.run.name, ask.key)}`;
+<header class="top between">
+  <div class="brand row"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h9M4 19h6M14 17l2.5 2.5L21 14"/></svg></span><b>Action ledger</b><span class="slash">/</span><span id="scope"></span></div>
+  <nav class="topnav row" aria-label="Show or hide panels">
+    <button id="toggleFolders" aria-controls="folders"></button>
+    <button id="toggleList" aria-controls="list"></button>
+  </nav>
+</header>
+<main id="desk">
+  <nav id="folders" class="pane" aria-label="Run folders"></nav>
+  <section id="list" class="pane" aria-label="Ask inbox"></section>
+  <article id="reader" class="pane" tabindex="-1" aria-label="Selected ask"></article>
+</main>
+<footer class="footer between">
+  <div id="status" role="status">Connecting to ledger…</div>
+  <div class="row"><button id="notify" hidden></button><button id="refresh">Refresh</button></div>
+</footer>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="dialogTop between"><h2 id="modalTitle"></h2><button id="close" class="icon" aria-label="Close"></button></div>
+  <div id="modalBody"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const icons = {
+  folder:"M3 6a2 2 0 0 1 2-2h5l2.5 3H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z",
+  list:"M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1",
+  inbox:"M2 13 6 4h12l4 9v6H2zM2 13h6l2 3h4l2-3h6",
+  time:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2",
+  prev:"m15 5-7 7 7 7",next:"m9 5 7 7-7 7",down:"m6 9 6 6 6-6",
+  check:"m4 12 5 5L20 6",copy:"M9 9h11v12H9z M15 6V3H4v12h2",
+  expand:"M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5",
+  shrink:"M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5",
+  detail:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5M12 7.7v.2",
+  warn:"M12 3 2 20h20L12 3Zm0 6v4m0 3v.3",close:"M6 6l12 12M18 6 6 18",
+  doc:"M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4",
+  mock:"M2 4h9v16H2zM14 4h8v16h-8zM5 8h3m-3 4h3m9-4h2m-2 4h2",
+  flow:"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM10 8l6 4-6 4Z",
+  brief:"M6 5H4v16h16V5h-2M8 3h8v4H8zM8 12h8m-8 4h5",
+  attachment:"M8 13l7-7a3 3 0 0 1 4 4L10 19a5 5 0 0 1-7-7l10-10m4 13-6 6",
+  choice:"M12 21V11m0 0 7-7m-5 0h5v5M12 11 5 4m0 5V4h5",
+  review:"M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  task:"M4 4h16v16H4zM8 12l3 3 5-6",
+  controls:"M3 7h7m4 0h7M3 17h3m4 0h11M14 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"
+};
+const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[name]}"/></svg>`;
+const esc = value => String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-      const checksOf = (ask) => (Array.isArray(ask.checks) ? ask.checks : []);
-      const noun = (n) => `${n} check${n === 1 ? "" : "s"}`;
-      const mayChange = (ask) => {
-        const open = checksOf(ask);
-        if (!open.length) return [];
-        const unreadable = open.filter((c) => c.status === null);
-        const note = unreadable.length
-          ? `Status unavailable for ${unreadable.map((c) => text(c.id)).join(", ")}`
-          : `${noun(open.length)} finishing`;
-        return [node("span", "May change", { className: "tag" }), node("br"), text(ask.action, "Action required"),
-          node("span", note, { className: unreadable.length ? "tag-note bad" : "tag-note" })];
-      };
-      const row = (ask) => node("tr", [
-        node("td", checksOf(ask).length ? mayChange(ask) : text(ask.action, "Action required")),
-        node("td", text(ask.reason, "See the ticket for context."), { className: "muted" }),
-        node("td", [node("a", text(ask.id, "Ticket"), { href: `${href(ask, "tickets")}.md` }), node("br"), node("small", text(ask.type, "Human involvement"))]),
-        node("td", node("time", date(ask.presentedAt))),
-        node("td", node("a", "Open ask →", { className: "open", href: `${href(ask, "asks")}.html` }))
-      ]);
-      const item = (ask) => node("article", [
-        node("strong", text(ask.action, "Upcoming involvement")),
-        `${text(ask.type, "Human involvement")} · ${text(ask.id)}`
-      ], { className: "item" });
-      const archiveItem = (ask) => node("article", [
-        node("strong", text(ask.action, "Recorded ask")),
-        node("span", [
-          node("a", text(ask.id, "Ticket"), { href: `${href(ask, "tickets")}.md` }),
-          ` · ${text(ask.presentation, "recorded")}`,
-          ...(ask.hasPage ? [" · ", node("a", "Open ask", { href: `${href(ask, "asks")}.html` })] : [])
-        ])
-      ], { className: "item" });
-      const section = ({ run, current, upcoming, history, previousOpen }) => node("section", [
-        node("div", [
-          node("h2", runLabel({ run, key: run.key })),
-          node("small", `${text(run.id)} · ${current.length} now · ${upcoming.length} later${run.updatedAt ? ` · Updated ${date(run.updatedAt)}` : ""}`)
-        ], { className: "run-head" }),
-        node("div", current.length ? node("table", [
-          node("thead", node("tr", ["Action", "Why it is needed", "Ticket", "Presented", ""].map((h) => node("th", h)))),
-          node("tbody", current.map(row))
-        ]) : run.dirMissing ? node("div", [
-          node("span", "The run directory is unavailable. Its registration has been kept for reference."),
-          node("button", "Archive record", { type: "button", className: "ghost", onclick: () => completeRun(run) })
-        ], { className: "done" }) : run.looksComplete ? node("div", [
-          node("span", [node("strong", "Looks complete"), "Every goal is achieved or abandoned."]),
-          node("button", "Archive run", { type: "button", className: "ghost", onclick: () => completeRun(run) })
-        ], { className: "done" }) : node("div", "No asks need a response right now.", { className: "empty" }), { className: "panel" }),
-        upcoming.length ? node("div", [node("h3", "Upcoming involvement"), node("div", upcoming.map(item), { className: "grid" })]) : "",
-        history.length ? node("details", [
-          node("summary", `Previous asks (${history.length})`),
-          node("div", history.map(archiveItem), { className: "grid" })
-        ], { className: "previous", id: `previous-${run.key}`, open: previousOpen }) : ""
-      ], { className: "run" });
-      const archivedRun = ({ run, history }) => node("section", [
-        node("div", [
-          node("h2", runLabel({ run, key: run.key })),
-          node("small", `Archived ${date(run.archivedAt)}${run.updatedAt ? ` · Last updated ${date(run.updatedAt)}` : ""}`)
-        ], { className: "run-head" }),
-        run.dirMissing
-          ? node("div", "The run directory is unavailable. Historical links cannot be opened until it is restored or the run is registered from its new location.", { className: "empty panel" })
-          : history.length
-          ? node("div", history.map(archiveItem), { className: "grid" })
-          : node("div", "No ask pages were recorded for this run.", { className: "empty panel" })
-      ], { className: "run" });
-
-      const render = (runs) => {
-        const groups = runs.map((r) => {
-          const run = { ...(r.run || {}), key: r.key };
-          const asks = (Array.isArray(r.asks) ? r.asks : []).map((a) => ({ ...a, key: r.key, run }));
-          const history = (Array.isArray(r.history) ? r.history : []).map((a) => ({ ...a, key: r.key, run }));
-          const current = asks.filter((a) => a.presentation === "presented").sort((a, b) => text(a.presentedAt).localeCompare(text(b.presentedAt)));
-          return { run, current, upcoming: asks.filter((a) => a.presentation === "upcoming"), history };
-        });
-        const active = groups.filter((g) => !g.run.archivedAt)
-          .sort((a, b) => (b.current.length > 0) - (a.current.length > 0) || (a.run.looksComplete === true) - (b.run.looksComplete === true) || text(a.current[0]?.presentedAt).localeCompare(text(b.current[0]?.presentedAt)));
-        const archived = groups.filter((g) => g.run.archivedAt)
-          .sort((a, b) => text(b.run.archivedAt).localeCompare(text(a.run.archivedAt)));
-        const current = active.flatMap((g) => g.current);
-        const upcoming = active.flatMap((g) => g.upcoming);
-        const archiveOpen = $("archives").querySelector("details.archive")?.open ?? false;
-        const previousOpen = new Set(Array.from($("runs").querySelectorAll("details.previous[open]"), (entry) => entry.id));
-        active.forEach((group) => { group.previousOpen = previousOpen.has(`previous-${group.run.key}`); });
-        $("runs").replaceChildren(...active.map(section));
-        $("archives").replaceChildren(archived.length
-          ? node("details", [
-              node("summary", `Archived runs (${archived.length})`),
-              ...archived.map(archivedRun)
-            ], { className: "archive", open: archiveOpen })
-          : "");
-        $("no-runs").hidden = active.length > 0 || archived.length > 0;
-        $("current-count").textContent = current.length;
-        $("upcoming-count").textContent = upcoming.length;
-        $("oldest-age").textContent = age(current);
-        document.title = current.length ? `(${current.length}) Action ledger` : "Action ledger";
-        notify(current);
-      };
-
+// Live inbox
+const native = new URLSearchParams(location.search).has("app");
+const text=(v,fallback="")=>String(v??"").trim()||fallback;
+const list=v=>Array.isArray(v)?v.filter(x=>x!=null):[];
+const checksOf=a=>list(a.checks);
+const noun=n=>`${n} check${n===1?"":"s"}`;
+const mobile=()=>innerWidth<=740;
+const wide=()=>innerWidth>=1000;
+const state={scope:"",active:"",runs:"new",asks:"new",folders:true,list:true,medium:"list",mobile:"list",focus:false};
+const drafts=new Map(), last=new Map();
+let groups=[], live=[], online=false, loading=null, previous="", readerKey="";
+const uid=a=>JSON.stringify([a.key,a.id,a.presentedAt||""]);
+const active=()=>live.find(a=>uid(a)===state.active);
+const scoped=()=>groups.filter(g=>!g.run.archivedAt&&(!state.scope||g.key===state.scope));
+const selectedRun=()=>groups.find(g=>g.key===(state.scope||active()?.key));
+function nameOf(r){
+  if(r.name&&r.name!==r.id)return r.name;
+  const id=text(r.id,r.key);
+  const suffix=id.replace(/^\d{8}(?:-\d{4}|T\d{4,6}Z?)-/,"");
+  return suffix===id?id:suffix.replaceAll("-"," ").replace(/^./,c=>c.toUpperCase());
+}
+const runLabel=r=>[r.code,r.project,nameOf(r)].filter(Boolean).join(" · ");
+const pathFor=(key,id,kind)=>`/r/${encodeURIComponent(key)}/${kind}/${encodeURIComponent(id)}.${kind==="asks"?"html":"md"}`;
+const askPath=a=>pathFor(a.key,a.id,"asks");
+const link=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
+const ticket=a=>link(pathFor(a.key,a.id,"tickets"),a.id);
+const stamp=t=>Number.isFinite(Date.parse(t))?new Date(t).toLocaleString():"Time unavailable";
+function age(t){
+  const m=Math.max(0,Math.floor((Date.now()-Date.parse(t))/60000));
+  return !Number.isFinite(m)?"Unknown":m<1?"Now":m<60?`${m} min`:m<1440?`${Math.floor(m/60)} hr`:`${Math.floor(m/1440)} d`;
+}
+const relative=(t,label)=>`<time data-time="${esc(t||"")}" title="${label} ${esc(stamp(t))}">${age(t)}</time>`;
+function byTime(a,b,mode){
+  const x=Date.parse(a),y=Date.parse(b);
+  if(!Number.isFinite(x)||!Number.isFinite(y))return Number.isFinite(y)-Number.isFinite(x);
+  return (mode==="old"?1:-1)*(x-y);
+}
+function inbox(){
+  return live.filter(a=>!state.scope||a.key===state.scope).sort((a,b)=>
+    (state.asks==="name"?0:byTime(a.presentedAt,b.presentedAt,state.asks))||text(a.action).localeCompare(text(b.action))||uid(a).localeCompare(uid(b)));
+}
+function sortedRuns(){
+  return groups.filter(g=>!g.run.archivedAt).sort((a,b)=>
+    (state.runs==="count"?b.pending.length-a.pending.length:0)||
+    (state.runs==="name"?0:byTime(a.run.updatedAt,b.run.updatedAt,state.runs))||
+    nameOf(a.run).localeCompare(nameOf(b.run)));
+}
+function sortControl(which){
+  const labels={new:"Newest first",old:"Oldest first",name:"A to Z"};
+  if(which==="runs")labels.count="Most open asks";
+  return `<label class="sort"><span>${labels[state[which]]}</span>${icon("down")}<select aria-label="Sort ${which}" id="sort-${which}" data-sort="${which}">
+    ${Object.entries(labels).map(([k,l])=>`<option value="${k}" ${state[which]===k?"selected":""}>${l}</option>`).join("")}</select></label>`;
+}
+function upcoming(){
+  const rows=scoped().flatMap(g=>g.asks.filter(a=>a.presentation==="upcoming").map(a=>
+    `<div class="annotation">${icon("time")}<div>${esc(a.action||a.id)}<small>${esc(nameOf(g.run))} · Not ready for a reply</small></div></div>`));
+  return rows.length?`<section class="extra"><h3 class="label">Upcoming</h3>${rows.join("")}</section>`:"";
+}
+function historyRows(g){
+  if(g.run.dirMissing)return `<p>Run files are unavailable.</p>`;
+  return g.history.map(a=>`<div class="annotation"><div>${esc(a.action||a.id)}<small>${esc(nameOf(g.run))} · ${esc(a.presentation)}</small>
+    ${ticket(a)}${a.hasPage?link(askPath(a),"Open ask"):""}</div></div>`).join("")||"<p>No recorded asks.</p>";
+}
+function renderFolders(){
+  const archived=groups.filter(g=>g.run.archivedAt).sort((a,b)=>byTime(a.run.archivedAt,b.run.archivedAt,"new"));
+  const opened=new Set(Array.from($("folders").querySelectorAll("details[open]"),d=>d.dataset.record));
+  $("folders").innerHTML=`<button class="folder all" data-run="" aria-current="${!state.scope}">${icon("inbox")}<b>All runs</b><span class="count">${live.length}</span></button>
+    <section><div class="between fhead"><h2 class="label">Active runs</h2>${sortControl("runs")}</div>
+    ${sortedRuns().map(({key,run:r,pending})=>`<div class="runEntry"><button class="folder" data-run="${esc(key)}" aria-current="${state.scope===key}" title="${esc(runLabel(r))}">${icon("folder")}
+      <span class="folderbody"><span class="between"><b>${esc(nameOf(r))}</b><span class="count">${pending.length}</span></span>
+      <span class="between"><small>${esc(r.project||"Project")}</small>${relative(r.updatedAt,"Last updated")}</span>
+      ${r.id&&r.id!==nameOf(r)?`<span class="mono folderId">${esc(r.id)}</span>`:""}
+      ${r.dirMissing?"<small>Files unavailable</small>":r.looksComplete?"<small>Looks complete</small>":""}</span></button>
+      ${r.code?`<button class="runRef" data-code="${esc(r.code)}" title="Copy run code"><code>${esc(r.code)}</code>${icon("copy")}</button>`:""}</div>`).join("")}</section>
+    ${upcoming()}${archived.length?`<details class="archive" data-record="" ${opened.has("")?"open":""}><summary>Archived runs · ${archived.length}</summary>
+    ${archived.map(g=>`<details data-record="${esc(g.key)}" ${opened.has(g.key)?"open":""}><summary>${esc(runLabel(g.run))}</summary>
+      <small>Archived ${esc(stamp(g.run.archivedAt))}</small>${historyRows(g)}</details>`).join("")}</details>`:""}`;
+}
+function renderList(){
+  const items=inbox(),past=scoped().filter(g=>g.history.length);
+  $("list").innerHTML=`<div class="between listHead"><h2 class="row">Needs a reply <span class="count">${items.length}</span></h2>${sortControl("asks")}</div>
+  ${items.map(a=>{
+    const resources=list(a.detail?.ask?.resources),checks=checksOf(a);
+    const symbol=/discuss/i.test(a.type)?"choice":/and agent/i.test(a.type)?"flow":"task";
+    return `<button class="ask" data-ask="${esc(uid(a))}" aria-current="${uid(a)===state.active}">
+      <span class="between category"><span>${esc(nameOf(a.run))}</span>${relative(a.presentedAt,"Presented")}</span>
+      <b>${esc(a.action||a.id)}</b><span class="summary">${esc(a.reason||"")}</span>
+      ${checks.length?`<span class="flag">${icon("warn")}May change · ${noun(checks.length)}</span>`:""}
+      <span class="row wrap askMeta"><span class="typeHint">${icon(symbol)}${esc(a.type||"Ask")}</span><span class="mono">${esc(a.id)}</span>
+      ${resources.length?`<span class="typeHint">${icon("attachment")}${resources.length}</span>`:""}
+      <span class="draftTag" ${drafts.get(uid(a))?.trim()?"":"hidden"}>Draft</span></span></button>`;
+  }).join("")||'<p class="empty">No asks need a reply.</p>'}
+  <div id="moreInList">${upcoming()}</div>
+  ${past.length?`<details class="history" id="history" ${$("history")?.open?"open":""}><summary>Previous asks · ${past.reduce((n,g)=>n+g.history.length,0)}</summary>
+    ${past.map(historyRows).join("")}</details>`:""}`;
+}
+function resource(a,r){
+  let href="",file="";
+  if(r.href)try{
+    const url=new URL(r.href,new URL(askPath(a),location.href));
+    if(url.protocol==="file:"){
+      file=decodeURIComponent(url.pathname);
+      const root=a.run.dir+"/";
+      if(a.run.dir&&file.startsWith(root)){
+        href=`/r/${encodeURIComponent(a.key)}/`+file.slice(root.length).split("/").map(encodeURIComponent).join("/");
+      }
+    }
+    if(["http:","https:"].includes(url.protocol)){
+      if(["localhost","127.0.0.1"].includes(url.hostname)&&url.pathname.startsWith("/r/"))url.host=location.host;
+      href=url.href;
+    }
+  }catch{}
+  const hint=`${r.kind||""} ${r.label||""} ${r.href||""}`;
+  const kind=/prototype|interactive/i.test(hint)?"flow":/mock|wireframe|preview/i.test(hint)?"mock":/plan|spec|brief/i.test(hint)?"brief":"doc";
+  const body=`<span class="resourceIcon ${kind}">${icon(kind)}</span><span><b>${esc(r.label||"Open resource")}</b>
+    <small>${esc([r.state,r.detail||file].filter(Boolean).join(" · "))}</small></span>`;
+  if(href)return `<a class="resourceLink" target="_blank" rel="noopener noreferrer" href="${esc(href)}">${body}${icon("next")}</a>`;
+  return `<div class="resourceLink">${body}${file?`<button data-code="${esc(file)}" title="Copy file path">${icon("copy")}</button>`:""}</div>`;
+}
+function sections(data){
+  return list(data.sections).map(s=>`<section><h2>${esc(s.heading||"Details")}</h2>${s.body?`<p>${esc(s.body)}</p>`:""}
+    ${list(s.items).length?`<ol>${list(s.items).map(i=>{
+      const choice=i.reply&&list(data.expectedReply?.examples).includes(i.reply);
+      if(choice)return `<li><button class="option" data-example="${esc(i.reply)}"><span>${icon("choice")}</span>
+        <span><b>${esc(i.text||i.reply)}</b><span class="why">${esc(i.detail||"")}</span>${i.code?`<code>${esc(i.code)}</code>`:""}</span></button></li>`;
+      return `<li>${esc(typeof i==="string"?i:i.text||"")}${i.detail?`<p>${esc(i.detail)}</p>`:""}${i.code?`<code>${esc(i.code)}</code>`:""}</li>`;
+    }).join("")}</ol>`:""}</section>`).join("");
+}
+function prefix(a){
+  return [a.run.code,a.id+":"].filter(Boolean).join(" ");
+}
+function replyText(a,value){
+  let body=value.trim();
+  for(const part of [a.run.code,a.id+":"])if(part&&body.startsWith(part+" "))body=body.slice(part.length).trim();
+  return `${prefix(a)} ${body}`;
+}
+function replyPanel(a,data){
+  const reply=data.expectedReply||{},examples=list(reply.examples).map(v=>text(v)).filter(Boolean);
+  const draft=drafts.get(uid(a))||"";
+  const warning=checksOf(a).length?`<div class="caution">${/and agent/i.test(a.type)?"This ask may change.":"A reply now is provisional until the checks finish."}</div>`:"";
+  return `<section class="reply"><h2><label for="reply">${esc(reply.heading||"Your reply")}</label></h2>
+    <p>${esc(reply.body||"Reply in the original run chat.")}</p>${warning}
+    <div class="examples">${examples.map(v=>`<button class="outline" data-example="${esc(v)}">${esc(v)}</button>`).join("")}</div>
+    <div class="editor"><code class="prefix">${esc(prefix(a))}</code>
+      <textarea id="reply" rows="3" placeholder="Choose an example or write your reply.">${esc(draft)}</textarea>
+      <div class="between editorBar"><button class="primary" id="copy" data-action="copy" ${!online||!draft.trim()?"disabled":""}>${icon("copy")}Copy to chat</button></div></div>
+    <p class="help">Paste into the original Cursor thread. Nothing is sent automatically.</p></section>`;
+}
+function renderReader(){
+  const a=active(),g=selectedRun();
+  // Ticket updates elsewhere in this run must not replace an active text editor.
+  const key=JSON.stringify(a?{...a,run:[a.run.name,a.run.code,a.run.project]}:g?.run||null);
+  if(readerKey===key)return;
+  const editing=$("reply")&&document.activeElement===$("reply")&&$("reply").dataset.uid===state.active;
+  const cursor=editing?[$("reply").selectionStart,$("reply").selectionEnd,$("reader").scrollTop]:null;
+  readerKey=key;
+  $("reader").scrollTop=0;
+  if(!a){
+    const eligible=g&&(g.run.dirMissing||g.run.looksComplete);
+    $("reader").innerHTML=`<div class="sheet"><h1>${esc(g?nameOf(g.run):"All caught up")}</h1>
+      <p class="lead">${g?.run.dirMissing?"The run directory is unavailable.":eligible?"All goals are achieved or abandoned.":"No asks need a reply right now."}</p>
+      ${eligible?'<p class="reason">Archiving keeps the tickets and ask pages available.</p><button class="outline" data-action="archive">Archive run</button>':""}</div>`;
+    return;
+  }
+  const data=a.detail?.ask,resources=list(data?.resources),checks=checksOf(a);
+  const covered=list(a.detail?.covered).map(c=>ticket({key:a.key,id:c.id})).join(" · ");
+  $("reader").innerHTML=`<div class="readerHead between wrap"><div class="row wrap"><button class="link" id="back" data-action="back">${icon("prev")}Inbox</button>
+      ${ticket(a)}<small> · ${esc(stamp(a.presentedAt))}</small>${a.hasPage?link(askPath(a),"Open ask"):""}</div><div id="pager" class="row"></div></div>
+    <div class="sheet"><div class="eyebrow row wrap"><span class="project">${esc(a.run.project||"Project")}</span>${icon("next")}${esc(nameOf(a.run))}<code>${esc(a.run.code||"")}</code></div>
+    <h1 tabindex="-1" id="askTitle">${esc(data?.title||a.action||a.id)}</h1>
+    ${data?.title&&data.title!==a.action?`<p class="lead">${esc(a.action)}</p>`:""}<p class="reason">${esc(a.reason||"")}</p>
+    ${covered?`<p>Covered tickets: ${covered}</p>`:""}
+    ${list(a.detail?.metadata).map(m=>`<small>${esc(m.label)}: ${esc(m.value)} </small>`).join("")}
+    ${checks.length?`<div class="notice"><b>This ask may change</b><p>A check could withdraw this ask.</p>
+      ${checks.map(c=>`<p>${ticket({key:a.key,id:c.id})} · ${esc(c.title||"")} · ${esc(c.status||"Status unavailable")}</p>`).join("")}</div>`:""}
+    ${resources.length?`<section class="resources"><h2 class="label">Open for review</h2>${resources.map(r=>resource(a,r)).join("")}</section>`:""}
+    ${data?`<div class="body"><div>${sections(data)}</div>${replyPanel(a,data)}</div>`:
+      '<p class="notice">Open the original ask or ticket for the full instructions. Reply in the existing chat.</p>'}</div>`;
+  if($("reply")){
+    $("reply").dataset.uid=state.active;
+    if(cursor){
+      $("reply").focus({preventScroll:true});
+      $("reply").setSelectionRange(cursor[0],cursor[1]);
+      $("reader").scrollTop=cursor[2];
+    }
+  }
+}
+function layout(){
+  let folders=wide()?state.folders:state.medium==="folders",items=wide()?state.list:state.medium==="list";
+  if(state.focus)folders=items=false;
+  if(mobile()){folders=state.mobile==="folders";items=state.mobile==="list"}
+  $("scope").textContent=state.scope?nameOf(selectedRun().run):"All runs";
+  $("folders").hidden=!folders;$("list").hidden=!items;$("reader").hidden=mobile()&&state.mobile!=="reader";
+  if($("moreInList"))$("moreInList").hidden=folders;
+  $("toggleFolders").innerHTML=icon("folder")+(mobile()?"Runs":"Folders");
+  $("toggleList").innerHTML=icon("list")+"Asks";
+  $("toggleFolders").setAttribute("aria-expanded",String(folders));
+  $("toggleList").setAttribute("aria-expanded",String(items));
+  if($("back"))$("back").hidden=!mobile();
+  if($("pager")){
+    const rows=inbox(),i=rows.findIndex(a=>uid(a)===state.active);
+    $("pager").innerHTML=`${rows.length>1?`<button data-step="-1" class="icon" aria-label="Previous ask">${icon("prev")}</button>
+      <small>${i+1} of ${rows.length}</small><button data-step="1" class="icon" aria-label="Next ask">${icon("next")}</button>`:""}
+      ${mobile()?"":`<button class="icon" data-action="focus">${icon(state.focus?"shrink":"expand")}${state.focus?"Restore":"Focus"}</button>`}`;
+  }
+}
+function render(){
+  const focused=document.activeElement;
+  const target=["run","ask","sort","step","action"].find(k=>focused?.dataset?.[k]!==undefined);
+  renderFolders();renderList();renderReader();layout();
+  if(target&&!focused.isConnected){
+    Array.from(document.querySelectorAll(`[data-${target}]`)).find(e=>e.dataset[target]===focused.dataset[target])?.focus({preventScroll:true});
+  }
+}
+function openAsk(id){
+  if(!inbox().some(a=>uid(a)===id))return;
+  last.set(state.scope,id);state.active=id;state.mobile="reader";render();
+  document.querySelector('.ask[aria-current="true"]')?.scrollIntoView({block:"nearest"});
+}
+function openRun(key){
+  last.set(state.scope,state.active);
+  state.scope=key;state.medium="list";state.focus=false;
+  const rows=inbox();
+  state.active=rows.some(a=>uid(a)===last.get(key))?last.get(key):rows.length?uid(rows[0]):"";
+  state.mobile=rows.length?"list":"reader";
+  render();$("list").scrollTop=0;
+}
+function selectPresentation(key,id,at){
+  const row=live.find(a=>a.key===key&&a.id===id&&(a.presentedAt||"")===(at||""));
+  if(!row){toast("That ask is no longer current.");return}
+  state.scope=key;state.medium="list";openAsk(uid(row));
+}
+// Native actions read a key only. No page can send a prompt or run a command.
+window.ledgerRunKey=()=>selectedRun()?.key||"";
+function togglePane(name){
+  if(mobile()){state.mobile=name==="list"||state.mobile==="folders"?"list":"folders"}
+  else if(state.focus){state.focus=false;state.folders=name==="folders";state.list=name==="list";state.medium=name}
+  else if(wide()){
+    if(state[name]&&!state[name==="folders"?"list":"folders"])state.focus=true;
+    else state[name]=!state[name];
+  }else if(name===state.medium){if(name==="folders")state.medium="list";else state.focus=true}
+  else state.medium=name;
+  layout();
+}
+let toastTimer;
+function toast(message){
+  clearTimeout(toastTimer);$("toast").textContent=message;$("toast").hidden=false;
+  toastTimer=setTimeout(()=>$("toast").hidden=true,2600);
+}
+function dialog(title,html){
+  $("modalTitle").textContent=title;$("modalBody").innerHTML=html;
+  if(!$("modal").open)$("modal").showModal();
+}
+async function copy(text,message="Copied. Paste into the run chat."){
+  try{await navigator.clipboard.writeText(text);toast(message)}
+  catch{
+    dialog("Copy manually",`<p>Clipboard access isn’t available here. Copy the selected text.</p><textarea class="outline" id="manual" readonly rows="5">${esc(text)}</textarea>`);
+    $("manual").select();
+  }
+}
+function receive(rows){
+  const fingerprint=JSON.stringify(rows);
+  const changed=fingerprint!==previous;
+  groups=rows.map(({key,run,asks,history})=>{
+    const attach=a=>({...a,key,run});
+    return {key,run,asks:list(asks),pending:list(asks).filter(a=>a.presentation==="presented"&&!run.archivedAt).map(attach),
+            history:list(history).map(attach)};
+  });
+  live=groups.flatMap(g=>g.pending);
+  if(state.scope&&!scoped().length)state.scope="";
+  const present=new Set(live.map(uid));
+  for(const id of drafts.keys())if(!present.has(id))drafts.delete(id);
+  if(!present.has(state.active)){
+    const hadSelection=Boolean(state.active);
+    if(state.active)toast("The previous ask is no longer current.");
+    const first=inbox()[0];
+    state.active=first?uid(first):"";
+    if(!first&&hadSelection){state.focus=false;state.mobile="list"}
+  }
+  online=true;
+  if(changed)render();
+  previous=fingerprint;
+  if($("copy"))$("copy").disabled=!$("reply").value.trim();
+  document.querySelectorAll("time[data-time]").forEach(el=>el.textContent=age(el.dataset.time));
+  document.title=(live.length?`(${live.length}) `:"")+"Action ledger";
+  const oldest=live.map(a=>a.presentedAt).filter(t=>Number.isFinite(Date.parse(t))).sort((x,y)=>Date.parse(x)-Date.parse(y))[0];
+  $("status").textContent=`Checked ${new Date().toLocaleTimeString()}`+(oldest?` · Oldest ${age(oldest)}`:"");
+  $("status").dataset.error="false";
+  if(!native)notify(live);
+}
+async function refresh(){
+  if(loading)return loading;
+  loading=(async()=>{
+    try{
+      const result=await fetch("/runs",{cache:"no-store",signal:AbortSignal.timeout(12000)});
+      if(!result.ok)throw Error(result.status);
+      receive(await result.json());
+    }catch(error){
+      online=false;
+      $("status").dataset.error="true";
+      $("status").textContent="Ledger unavailable. Status may be stale. Use the original chat.";
+      if($("copy"))$("copy").disabled=true;
+      console.error(error);
+    }finally{loading=null}
+  })();
+  return loading;
+}
+window.ledgerSelect=async(key,id,at)=>{await refresh();if(online)selectPresentation(key,id,at)};
+function draftChanged(){
+  const value=$("reply").value;
+  drafts.set(state.active,value);
+  $("copy").disabled=!online||!value.trim();
+  const marker=document.querySelector('.ask[aria-current="true"] .draftTag');
+  if(marker)marker.hidden=!value.trim();
+}
+function confirmArchive(){
+  const group=selectedRun();
+  if(!group||!online||!(group.run.looksComplete||group.run.dirMissing))return;
+  dialog("Archive run?",`<p>${esc(runLabel(group.run))}</p><p>The run will leave the active list. Tickets and ask pages stay in Archived runs.</p>
+    <div class="row"><button id="cancel">Cancel</button><button class="primary" id="confirmArchive">Archive run</button></div>`);
+  $("cancel").onclick=()=>$("modal").close();
+  $("confirmArchive").onclick=async()=>{
+    $("modal").close();
+    try{
+      const response=await fetch(`/r/${encodeURIComponent(group.key)}/complete`,{method:"POST",headers:{"X-Action-Ledger":"complete"}});
+      toast(response.ok?"Run archived.":response.status===409?"Run changed. Check its current status.":"Could not archive the run.");
+    }catch{toast("Ledger unavailable. Check the run before retrying.")}
+    await refresh();
+  };
+}
+$("toggleFolders").onclick=()=>togglePane("folders");
+$("toggleList").onclick=()=>togglePane("list");
+$("close").innerHTML=icon("close");$("close").onclick=()=>$("modal").close();
+$("refresh").onclick=refresh;
+document.addEventListener("input",e=>{if(e.target.id==="reply")draftChanged()});
+document.addEventListener("change",e=>{
+  const which=e.target.dataset.sort;
+  if(!which)return;
+  state[which]=e.target.value;
+  render();$(which==="runs"?"folders":"list").scrollTop=0;
+});
+document.addEventListener("click",e=>{
+  const button=e.target.closest("button");
+  if(!button)return;
+  const d=button.dataset;
+  if(d.code)return copy(d.code,"Copied.");
+  if(d.run!==undefined)return openRun(d.run);
+  if(d.ask)return openAsk(d.ask);
+  if(d.step){
+    const items=inbox(),i=items.findIndex(a=>uid(a)===state.active);
+    return openAsk(uid(items[(i+Number(d.step)+items.length)%items.length]));
+  }
+  if(d.example){
+    const field=$("reply");
+    const samples=list(active()?.detail?.ask?.expectedReply?.examples);
+    if(!field.value.trim()||samples.includes(field.value.trim()))field.value=d.example;
+    else if(field.selectionStart!==field.selectionEnd)field.setRangeText(d.example,field.selectionStart,field.selectionEnd,"end");
+    else field.value=field.value.trimEnd()+"\n"+d.example;
+    field.focus();draftChanged();return;
+  }
+  switch(d.action){
+    case "back":state.mobile="list";layout();break;
+    case "focus":state.focus=!state.focus;layout();break;
+    case "archive":confirmArchive();break;
+    case "copy":if(online&&active()&&$("reply").value.trim())copy(replyText(active(),$("reply").value));break;
+  }
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!$("modal").open){state.focus=false;state.mobile="list";layout()}
+});
+window.addEventListener("resize",layout);
+document.addEventListener("visibilitychange",()=>document.hidden||refresh());
       const seen = new Set();
       const tracked = new Map();
       let primed = false;
-      const canNotify = "Notification" in window;
+      const canNotify = !native && "Notification" in window;
       const notifyOn = () => canNotify && Notification.permission === "granted" && localStorage.getItem("ledger-notify") === "on";
       const askNote = (a, body, tag) => {
-        const note = new Notification(text(a.action, "New ask"), { body: `${text(a.id)} · ${runLabel(a)}\n${body}`.trim(), tag });
-        note.onclick = () => { window.focus(); location.href = `${href(a, "asks")}.html`; note.close(); };
+        const note = new Notification(text(a.action, "New ask"), { body: `${runLabel(a.run)} · ${text(a.id)}\n${body}`.trim(), tag });
+        note.onclick = () => { window.focus(); selectPresentation(a.key, a.id, a.presentedAt); note.close(); };
         return note;
       };
       const notify = (current) => {
@@ -262,29 +728,9 @@
         showBell();
       }
 
-      const load = async () => {
-        try {
-          const reply = await fetch("/runs", { cache: "no-store" });
-          if (!reply.ok) throw new Error(reply.statusText);
-          render(await reply.json());
-          $("error").hidden = true;
-          $("checked").textContent = `Checked ${new Date().toLocaleTimeString()}`;
-        } catch (error) {
-          $("error").hidden = false;
-          console.error("Ledger refresh failed", error);
-        }
-      };
-      const completeRun = async (run) => {
-        if (!confirm(`Archive ${runLabel({ run, key: run.key })}? Its tickets and ask pages will remain available under Archived runs.`)) return;
-        const reply = await fetch(`/r/${encodeURIComponent(run.key)}/complete`, { method: "POST", headers: { "X-Action-Ledger": "complete" } });
-        if (!reply.ok) alert(`The ledger did not archive this run: ${reply.statusText || `HTTP ${reply.status}`}.`);
-        load();
-      };
-      $("refresh").addEventListener("click", load);
-      document.addEventListener("visibilitychange", () => document.hidden || load());
-      load();
-      setInterval(load, 5000);
-    })();
-  </script>
+
+refresh();
+setInterval(refresh,5000);
+</script>
 </body>
 </html>

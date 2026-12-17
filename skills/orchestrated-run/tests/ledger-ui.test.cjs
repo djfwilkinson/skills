@@ -1,0 +1,83 @@
+// Run with node --test. No packages or live ledger required.
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const vm = require("node:vm");
+const html = readFileSync(`${__dirname}/../templates/ask-index.html`, "utf8");
+const source = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+
+function load() {
+  const elements = {};
+  const element = () => ({
+    dataset: {}, value: "", hidden: false,
+    addEventListener(name, fn) { this[name] = fn; },
+    setAttribute() {}, focus() {}, querySelectorAll() { return []; }, querySelector() { return null; }
+  });
+  const document = { ...element(), getElementById(id) { return elements[id] ??= element(); } };
+  const ctx = vm.createContext({
+    document, window: element(), innerWidth: 1280, URL, URLSearchParams, AbortSignal,
+    location: new URL("http://127.0.0.1:47391/"), console,
+    fetch: () => new Promise(() => {}), setTimeout() {}, clearTimeout() {}, setInterval() {}
+  });
+  vm.runInContext(source, ctx);
+  return { elements, js: expr => vm.runInContext(expr, ctx), update(rows) { ctx.rows = rows; ctx.receive(rows); } };
+}
+
+function row(key, updatedAt, presentedAt) {
+  return {
+    key, run: { id: key, name: key, code: "RUN-" + key, updatedAt },
+    asks: [{ id: "T-001-DIS", action: "Check <total>", type: "Discuss", presentation: "presented",
+      presentedAt, hasPage: true, checks: [], detail: { ask: {
+        resources: [{ href: "../mocks/page.html", label: "Mock" }],
+        sections: [{ heading: "Decision", items: ["Compare costs"] }],
+        expectedReply: { examples: ["a", "b"] }
+      } } }], history: []
+  };
+}
+
+test("identity, independent order, review links and reply routing", () => {
+  const { js, update, elements } = load();
+  const a = row("a", "2026-12-16", "2026-12-17");
+  const b = row("b", "2026-12-17", "2026-12-16");
+  update([a, b]);
+  assert.equal(js("sortedRuns()[0].key"), "b");
+  assert.equal(js("active().key"), "a");
+  assert.match(elements.reader.innerHTML, /http:\/\/127.0.0.1:47391\/r\/a\/mocks\/page.html/);
+  assert.match(elements.list.innerHTML, /&lt;total&gt;/);
+  assert.equal(js('replyText(active(),"T-001-DIS: yes")'), "RUN-a T-001-DIS: yes");
+  js('state.asks="old"; $("reply").value="only for a"; draftChanged(); openRun("b")');
+  assert.equal(js("window.ledgerRunKey()"), "b");
+  assert.equal(js("drafts.get(state.active)"), undefined);
+  js('openRun("")');
+  assert.equal(js("inbox()[0].key"), "b");
+  assert.equal(js("drafts.get(state.active)"), "only for a");
+  a.asks[0].presentedAt = "2026-12-18";
+  update([a, b]);
+  assert.equal(js("drafts.size"), 0);
+});
+
+test("checks, archives, quiet runs, upcoming asks and narrow navigation", () => {
+  const { js, update, elements } = load();
+  const a = row("a", null, "2026-12-17");
+  a.asks[0].checks = [{id: "T-009-REV", status: null}];
+  update([a]);
+  assert.match(elements.reader.innerHTML, /Status unavailable/);
+  assert.match(elements.reader.innerHTML, /provisional/);
+  a.asks[0].presentation = "upcoming";
+  update([a]);
+  assert.equal(js("live.length"), 0);
+  assert.doesNotMatch(elements.reader.innerHTML, /Copy to chat/);
+  a.asks = [];
+  a.run.looksComplete = true;
+  update([a]);
+  js('openRun("a")');
+  assert.match(elements.reader.innerHTML, /Archive run/);
+  a.run.archivedAt = "2026-12-18";
+  update([a]);
+  assert.match(elements.folders.innerHTML, /Archived runs/);
+  assert.equal(js("state.scope"), "");
+  js('innerWidth=380; togglePane("folders")');
+  assert.equal(elements.folders.hidden, false);
+  js('togglePane("list")');
+  assert.equal(elements.list.hidden, false);
+});

@@ -4,6 +4,7 @@
   python3 ledger.py                          start the ledger and print its URL
   python3 ledger.py register <run-dir> [name]  list a run, then start the ledger
   python3 ledger.py complete <run-dir>       archive a completed run
+  python3 ledger.py code <run-dir>            print the run code without starting the ledger
   python3 ledger.py serve                    run the server in the foreground
 
 Starting creates the ledger directory, replaces its index when the template's
@@ -21,7 +22,7 @@ keeps other sites from sending it. For each
 presented ask, the server also reports as checks the tickets named in its
 may_withdraw_on that are not resolved or cancelled (status null when unreadable).
 """
-import json, mimetypes, os, re, shutil, signal, socket, subprocess, sys, tempfile, time, urllib.request
+import hashlib, json, mimetypes, os, re, shutil, signal, socket, subprocess, sys, tempfile, time, urllib.request
 from contextlib import contextmanager
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -31,10 +32,29 @@ from urllib.parse import unquote, urlsplit
 HOME = Path(os.environ.get("ACTION_LEDGER_HOME") or Path.home() / ".agent-runs" / "action-ledger")
 RUNS, PORT_FILE, PID_FILE, INDEX = HOME / "runs", HOME / "port", HOME / "pid", HOME / "index.html"
 TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "ask-index.html"
-FIRST_PORT, PORT_TRIES, VERSION = 47391, 20, 11
+FIRST_PORT, PORT_TRIES, VERSION = 47391, 20, 13
 NAME = f"action-ledger/{VERSION}"
 UNSETTLED = ("proposed", "ready", "active", "blocked")
 ARCHIVE_CACHE = {}
+LEGACY_RUN_NAME = b'<span class="meta-value" id="run-name">Run name</span>'
+
+
+def run_code(run_dir):
+    digest = hashlib.sha256(os.fsencode(Path(run_dir).resolve())).hexdigest()
+    return f"RUN-{digest[:10].upper()}"
+
+
+def show_code(run_dir):
+    print(run_code(run_dir))
+
+
+def with_legacy_ask_code(body, base):
+    if LEGACY_RUN_NAME not in body:
+        return body
+    # Older ask pages have this slot but no run.code renderer. Leave their saved HTML untouched.
+    code = run_code(base).encode("ascii")
+    return body.replace(LEGACY_RUN_NAME, b'<span class="meta-value">' + code
+                        + b' &middot; <span id="run-name">Run name</span></span>', 1)
 
 
 def read_json(path):
@@ -107,6 +127,33 @@ def page_value(page, key):
         return ""
 
 
+def presented_detail(page, ticket_id):
+    """Read plain template data without running an ask page's JavaScript.
+
+    Older templates use bare keys and trailing commas. Only normalise these
+    outside quoted strings. Other expressions fall back to Open ask.
+    """
+    match = re.search(r"\bconst\s+askPageData\s*=\s*(\{.*?\})\s*;?\s*</script\s*>", page, re.S)
+    if not match:
+        return None
+
+    def normalise(token):
+        if token[1]:
+            return token[1]
+        return json.dumps(token[2]) if token[2] else ""
+
+    try:
+        data = json.loads(re.sub(r'("(?:[^"\\]|\\.)*")|([a-zA-Z_$][\w$]*)(?=\s*:)|,(?=\s*[\]}])',
+                                 normalise, match[1]))
+        if (data["ticket"]["id"] != ticket_id or data["presentation"]["state"] != "presented"
+                or not isinstance(data["ask"], dict)):
+            return None
+        return {"ask": data["ask"], "covered": data["ticket"].get("covered", []),
+                "metadata": data.get("metadata", []), "presentedAt": data["presentation"]["presentedAt"]}
+    except (ValueError, TypeError, KeyError, RecursionError):
+        return None
+
+
 def goal_statuses(base):
     try:
         return re.findall(r"(?m)^### Status[ \t]*\n+[ \t]*(\w+)", (base / "GOALS.md").read_text(encoding="utf-8"))
@@ -154,6 +201,8 @@ def checks(ask_id, raw, metas):
 def run_view(key, data):
     run = dict(data.get("run") or {}) if isinstance(data, dict) else {}
     base, asks, history, updated, metas = Path(run.get("dir") or "/nonexistent"), [], [], 0, {}
+    if run.get("dir"):
+        run["code"] = run_code(base)
     if not base.is_dir():
         run["dirMissing"] = True
         run["looksComplete"] = False
@@ -188,6 +237,10 @@ def run_view(key, data):
         if run.get("archivedAt") or historical:
             history.append(item)
         if current:
+            if presentation == "presented" and not run.get("archivedAt"):
+                detail = presented_detail(page, stem)
+                if detail and item["presentedAt"] and detail["presentedAt"] == item["presentedAt"]:
+                    item["detail"] = detail
             asks.append({**item, "checks": checks(stem, meta.get("may_withdraw_on"), metas) if presentation == "presented" else []})
     if updated:
         run["updatedAt"] = datetime.fromtimestamp(updated).astimezone().isoformat()
@@ -257,7 +310,10 @@ class Handler(BaseHTTPRequestHandler):
             file = (base / parts[3]).resolve()
             if file.is_relative_to(base) and file.is_file():
                 kind = mimetypes.guess_type(file.name)[0] or "text/plain"
-                return self.send(file.read_bytes(), "text/plain" if kind == "text/markdown" else kind)
+                body = file.read_bytes()
+                if file.parent == base / "asks" and file.suffix == ".html":
+                    body = with_legacy_ask_code(body, base)
+                return self.send(body, "text/plain" if kind == "text/markdown" else kind)
         self.send_error(404)
 
     def send(self, body, kind):
@@ -407,4 +463,4 @@ def complete(run_dir):
 
 if __name__ == "__main__":
     command, *args = sys.argv[1:] or ["start"]
-    {"start": start, "serve": serve, "register": register, "complete": complete}[command](*args)
+    {"start": start, "serve": serve, "register": register, "complete": complete, "code": show_code}[command](*args)
