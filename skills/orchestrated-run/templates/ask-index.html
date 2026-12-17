@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="ledger-version" content="17">
+  <meta name="ledger-version" content="18">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Action ledger</title>
 <style>
@@ -167,6 +167,10 @@ h1{font-size:clamp(25px,4.25cqi,33px);line-height:1.2;letter-spacing:-.04em;font
 .option[aria-pressed=true] .radio{border:5px solid var(--button)}
 .option[data-pick]{padding:12px 14px;font-size:14px;color:var(--text)}
 .option[data-pick] .why{font-size:13px;color:var(--muted)}
+.customAnswer{display:block;padding:10px 14px;border:1px solid var(--stroke);border-radius:11px;font-size:13px;font-weight:600}
+.customAnswer:focus-within,.customAnswer:has([data-selected=true]){border-color:var(--blue);background:var(--wash)}
+.customAnswer textarea{padding:4px 0 0;min-height:30px;font-weight:400;font-size:14px;field-sizing:content}
+.customAnswer textarea:focus,.customAnswer [data-selected=true]{min-height:72px}
 .choiceBar{position:sticky;bottom:0;z-index:1;background:var(--paper);border-top:1px solid var(--line);padding:10px 0;margin-top:18px;gap:8px}
 .choiceBar output{font-size:13px;font-weight:600;color:var(--blue);margin-right:auto;overflow-wrap:anywhere}
 .choiceBar button{font-size:12px}
@@ -504,46 +508,80 @@ function choicePlan(sections,type,examples){
     });
   }
   if(!groups.size)return null;
-  // Only an entire first line of valid codes belongs to the picker. Notes stay verbatim.
+  // Codes first, then numbered custom answers with indented continuations, then notes.
   function read(value){
-    const [line,...notes]=value.split("\n"), selected=new Map();
-    for(const code of line.trim().toLowerCase().split(/\s+/)){
+    const lines=value.split("\n"), selected=new Map(), custom=new Map();
+    for(const code of lines[0].trim().toLowerCase().split(/\s+/)){
       const id=code.slice(0,-1);
-      if(selected.has(id)||!groups.get(id)?.some(o=>o.code===code))return {selected:new Map(),notes:value};
+      if(selected.has(id)||!groups.get(id)?.some(o=>o.code===code)){selected.clear();break}
       selected.set(id,code);
     }
-    return {selected,notes:notes.join("\n")};
+    let n=selected.size?1:0;
+    while(n<lines.length){
+      const match=lines[n].match(/^(\d+): (.*)$/);
+      if(!match||!groups.has(match[1])||selected.has(match[1]))break;
+      const [,id,first]=match, parts=[first];
+      n++;
+      while(lines[n]?.startsWith("  "))parts.push(lines[n++].slice(2));
+      const answer=parts.join("\n");
+      if(answer.trim()){
+        selected.set(id,`${id} (custom)`);
+        custom.set(id,answer);
+      }
+    }
+    return {selected,custom,notes:lines.slice(n).join("\n")};
   }
-  function change(value,code){
-    const {selected,notes}=read(value);
-    if(code==="fill"){
+  function change(value,code,answer){
+    const {selected,custom,notes}=read(value);
+    if(groups.has(code)){
+      if(!answer.trim()&&!custom.has(code))return value;
+      selected.delete(code);
+      if(answer.trim())custom.set(code,answer);
+      else custom.delete(code);
+    }else if(code==="fill"){
       for(const [id,answer] of defaults)if(!selected.has(id))selected.set(id,answer);
     }else{
       const id=code.slice(0,-1);
       if(!groups.get(id)?.some(o=>o.code===code))return value;
+      custom.delete(id);
       if(selected.get(id)===code)selected.delete(id);
       else selected.set(id,code);
     }
-    const first=[...groups.keys()].map(id=>selected.get(id)).filter(Boolean).join(" ");
-    return [first,notes].filter(Boolean).join("\n");
+    const codes=[], answers=[];
+    for(const id of groups.keys()){
+      if(custom.has(id))answers.push(`${id}: ${custom.get(id).replaceAll("\n","\n  ")}`);
+      else if(selected.has(id))codes.push(selected.get(id));
+    }
+    return [codes.join(" "),...answers,notes].filter(Boolean).join("\n");
   }
   return {picks,groups,defaults,read,change};
 }
 function bindChoices(root,field,plan){
   const buttons=root.querySelectorAll("[data-pick]");
+  const inputs=root.querySelectorAll("[data-custom]");
   const output=root.querySelector("[data-progress]");
   const fill=root.querySelector("[data-fill]");
+  let typing=null;
   function sync(){
-    const {selected}=plan.read(field.value);
+    const {selected,custom}=plan.read(field.value);
     for(const b of buttons)b.setAttribute("aria-pressed",String(selected.get(b.dataset.pick.slice(0,-1))===b.dataset.pick));
-    output.textContent=`${selected.size} of ${plan.groups.size} selected`+(selected.size?` · ${[...selected.values()].join(" ")}`:"");
+    for(const input of inputs){
+      const id=input.dataset.custom;
+      if(input!==typing)input.value=custom.get(id)??"";
+      input.dataset.selected=String(custom.has(id));
+    }
+    const summary=[...plan.groups.keys()].map(id=>selected.get(id)).filter(Boolean);
+    output.textContent=`${selected.size} of ${plan.groups.size} selected`+(selected.size?` · ${summary.join(" ")}`:"");
     if(fill)fill.disabled=[...plan.defaults.keys()].every(id=>selected.has(id));
   }
-  function choose(code){
-    field.value=plan.change(field.value,code);
+  function choose(code,input=null){
+    typing=input;
+    field.value=plan.change(field.value,code,input?.value);
     field.dispatchEvent(new Event("input",{bubbles:true}));
+    typing=null;
   }
   for(const b of buttons)b.onclick=()=>choose(b.dataset.pick);
+  for(const input of inputs)input.oninput=()=>choose(input.dataset.custom,input);
   if(fill)fill.onclick=()=>choose("fill");
   field.addEventListener("input",sync);
   sync();
@@ -559,7 +597,9 @@ function sections(data,rows,plan){
       if(choice)return `<li><button class="option" data-example="${esc(i.reply)}"><span>${icon("choice")}</span>
         <span>${label}<b>${esc(i.text||i.reply)}</b><span class="why">${esc(i.detail||"")}</span>${i.code?`<code>${esc(i.code)}</code>`:""}</span></button></li>`;
       return `<li>${label}${esc(typeof i==="string"?i:i.text||"")}${i.detail?`<p>${esc(i.detail)}</p>`:""}${i.code?`<code>${esc(i.code)}</code>`:""}</li>`;
-    }).join("")}</ol>`:""}${s.note?`<p class="sharedNote">${esc(s.note)}</p>`:""}</section>`).join("");
+    }).join("")}</ol>`:""}${s.note?`<p class="sharedNote">${esc(s.note)}</p>`:""}
+    ${plan?.picks.has(s.items?.[0])?`<label class="customAnswer">Custom answer
+      <textarea rows="1" data-custom="${plan.picks.get(s.items[0]).code.slice(0,-1)}" aria-label="Custom answer for ${esc(s.heading||s.questionId)}" placeholder="Write your own answer"></textarea></label>`:""}</section>`).join("");
 }
 function prefix(a){
   return [a.run.code,a.id+":"].filter(Boolean).join(" ");
@@ -575,7 +615,7 @@ function replyPanel(a,data,plan){
   const warning=checksOf(a).length?`<div class="caution">${/and agent/i.test(a.type)?"This ask may change.":"A reply now is provisional until the checks finish."}</div>`:"";
   return `<section class="reply"><h2><label for="reply">${esc(reply.heading||"Your reply")}</label></h2>
     <p>${esc(reply.body||"Reply in the original run chat.")}</p>${warning}
-    ${plan?'<p class="help">Pick one option per question. Click again to clear it. Add notes below the first line of codes.</p>':""}
+    ${plan?'<p class="help">Pick an option or write a custom answer for each question. Add any notes below your answers.</p>':""}
     <div class="examples">${examples.map(v=>`<button class="outline" data-example="${esc(v)}">${esc(v)}</button>`).join("")}</div>
     <div class="editor"><code class="prefix">${esc(prefix(a))}</code>
       <textarea id="reply" rows="3" placeholder="${plan?"Select options above or write a reply. Add notes on a new line.":"Choose an example or write your reply."}">${esc(draft)}</textarea>
@@ -587,8 +627,9 @@ function renderReader(){
   // Ticket updates elsewhere in this run must not replace an active text editor.
   const key=JSON.stringify(a?{...a,run:[a.run.name,a.run.code,a.run.project]}:[g?.run,state.reveal]);
   if(readerKey===key)return;
-  const editing=$("reply")&&document.activeElement===$("reply")&&$("reply").dataset.uid===state.active;
-  const cursor=editing?[$("reply").selectionStart,$("reply").selectionEnd,$("reader").scrollTop]:null;
+  const editor=document.activeElement;
+  const editing=$("reply")&&(editor===$("reply")||editor?.dataset?.custom)&&$("reply").dataset.uid===state.active;
+  const cursor=editing?[editor.selectionStart,editor.selectionEnd,$("reader").scrollTop]:null;
   readerKey=key;
   $("reader").scrollTop=0;
   if(!a){
@@ -622,8 +663,9 @@ function renderReader(){
     $("reply").dataset.uid=state.active;
     if(plan)bindChoices($("reader"),$("reply"),plan);
     if(cursor){
-      $("reply").focus({preventScroll:true});
-      $("reply").setSelectionRange(cursor[0],cursor[1]);
+      const target=editor.dataset.custom?$("reader").querySelector(`[data-custom="${editor.dataset.custom}"]`):$("reply");
+      target?.focus({preventScroll:true});
+      target?.setSelectionRange(cursor[0],cursor[1]);
       $("reader").scrollTop=cursor[2];
     }
   }

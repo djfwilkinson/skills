@@ -95,13 +95,15 @@ test("numbered choices build an editable draft without needing combination examp
   ask.expectedReply.examples = ["detail 5"];
   update([a]);
   assert.equal(elements.reader.innerHTML.match(/data-pick=/g).length, 6);
+  assert.equal(elements.reader.innerHTML.match(/data-custom=/g).length, 3);
   assert.equal(elements.progress.textContent, "0 of 3 selected");
   const plan = js("choicePlan(active().detail.ask.sections,active().type,[])");
   const buttons = ["5a","5b","6a","6b","7a","7b"].map(pick => ({
     dataset:{pick}, setAttribute(key,value){ this[key]=value; }
   }));
   const fill = {}, output = {};
-  const root = {querySelectorAll:()=>buttons,querySelector:key=>key==="[data-fill]"?fill:output};
+  const inputs = ["5","6","7"].map(custom=>({dataset:{custom}}));
+  const root = {querySelectorAll:key=>key==="[data-custom]"?inputs:buttons,querySelector:key=>key==="[data-fill]"?fill:output};
   const field = elements.reply;
   field.dispatchEvent = e => { field[e.type](); js("draftChanged()"); };
   js("bindChoices")(root,field,plan);
@@ -123,6 +125,27 @@ test("numbered choices build an editable draft without needing combination examp
   field.dispatchEvent(new Event("input"));
   assert.equal(buttons[5]["aria-pressed"],"true");
   assert.equal(js('replyText(active(),$("reply").value)'),"RUN-a T-001-DIS: 5b 6a 7b\nMy notes");
+  inputs[1].value="Keep the draft.\n7: Discuss this later.";
+  inputs[1].oninput();
+  assert.equal(buttons[2]["aria-pressed"],"false");
+  assert.equal(output.textContent,"3 of 3 selected · 5b 6 (custom) 7b");
+  assert.equal(field.value,"5b 7b\n6: Keep the draft.\n  7: Discuss this later.\nMy notes");
+  buttons[1].onclick();
+  fill.onclick();
+  assert.equal(field.value,"5a 7b\n6: Keep the draft.\n  7: Discuss this later.\nMy notes");
+  inputs[0].value="A different price";
+  inputs[0].oninput();
+  assert.equal(js("drafts.get(state.active)"),"7b\n5: A different price\n6: Keep the draft.\n  7: Discuss this later.\nMy notes");
+  field.value="5: My edit\n6: Another edit\nMy notes";
+  field.dispatchEvent(new Event("input"));
+  assert.equal(inputs[0].value,"My edit");
+  assert.equal(inputs[1].value,"Another edit");
+  buttons[0].onclick();
+  assert.equal(inputs[0].value,"");
+  inputs[1].value="  ";
+  inputs[1].oninput();
+  assert.equal(field.value,"5a\nMy notes");
+  assert.equal(fill.disabled,false);
   a.asks[0].presentedAt = "second";
   update([a]);
   assert.equal(js("drafts.size"),0);
@@ -138,6 +161,7 @@ test("existing lettered rounds can mix choices, but ambiguous labels stay plain"
   ask.expectedReply.examples = ["recs","accept","5a 6a 7a 8a 9a","accept, except 8b","detail 9"];
   update([a]);
   assert.equal(elements.reader.innerHTML.match(/data-pick=/g).length,10);
+  assert.equal(elements.reader.innerHTML.match(/data-custom=/g).length,5);
   assert.doesNotMatch(elements.reader.innerHTML,/data-example="(?:accept|recs|5a)/);
   assert.match(elements.reader.innerHTML,/data-example="detail 9"/);
   const make = js("choicePlan");
@@ -174,7 +198,7 @@ test("standalone pages copy selected answers only while presented", async () => 
       return node;
     }
     const document = {createElement, createTextNode:String, getElementById:id=>ids[id] ??= createElement("div"),
-      querySelectorAll:()=>nodes.filter(n=>n.dataset.pick),
+      querySelectorAll:key=>nodes.filter(n=>key==="[data-custom]"?n.dataset.custom:n.dataset.pick),
       querySelector:key=>nodes.find(n=>(key==="[data-progress]"?"progress":"fill") in n.dataset)
     };
     const askPageData = {presentation:{state},run:{code:"RUN-A"},ticket:{id:"T-001-DIS",type:"Discuss"},
@@ -184,8 +208,10 @@ test("standalone pages copy selected answers only while presented", async () => 
       console:{error(message,error){throw error;}}
     });
     const choices = document.querySelectorAll();
+    const custom = document.querySelectorAll("[data-custom]");
     assert.equal(ids["expected-reply"].hidden, state!=="presented");
     assert.equal(choices.length,state==="presented"?2:0);
+    assert.equal(custom.length,state==="presented"?1:0);
     if (state!=="presented") continue;
     const copy = nodes.find(n=>n.textContent==="Copy to chat");
     assert.equal(copy.disabled,true);
@@ -194,6 +220,13 @@ test("standalone pages copy selected answers only while presented", async () => 
     assert.deepEqual(copied,[]);
     await copy.onclick();
     assert.deepEqual(copied,["RUN-A T-001-DIS: 2b"]);
+    custom[0].value="Neither. Wait until Friday.";
+    custom[0].oninput();
+    await copy.onclick();
+    assert.equal(copied[1],"RUN-A T-001-DIS: 2: Neither. Wait until Friday.");
+    custom[0].value="";
+    custom[0].oninput();
+    assert.equal(copy.disabled,true);
   }
 });
 

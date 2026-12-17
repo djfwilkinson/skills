@@ -165,14 +165,22 @@ even when no example reply uses that combination:
 }
 ```
 
-The inbox and ask page combine selections in question order, e.g. `5b 6a 7b`.
+The inbox and ask page automatically add a **Custom answer** text field to
+every numbered choice. Do not add a fake option or reserve a letter for it.
+The reply lists selected codes first, then each custom answer on its own
+numbered line, e.g. `5b 7a` followed by `6: Keep the draft until Friday.`
+Indented lines continue that answer. Treat the text as the user's answer
+to that question, not as a preset or a general note. Ask for clarification
+if it conflicts with another answer or cannot be applied.
+
 Only selected answers go into the draft. Users can fill the remaining
-recommendations explicitly, edit the codes and add notes. A missing answer
-stays open. Do not enumerate combinations in `expectedReply.examples`.
+recommendations explicitly without replacing custom answers, edit the draft
+and add notes. A missing answer stays open. Do not enumerate combinations
+in `expectedReply.examples`.
 Keep useful commands such as `detail 5` and explain any shortcuts in
 `expectedReply.body`. For an unnumbered choice, use `label` for display and
 `reply` only for an exact example that answers the whole ask. Never encode
-acceptance, evidence, inspection steps or open text as selectable options.
+acceptance, evidence, inspection steps or free text as preset options.
 
 On resources, use `kind` when known (`mock`,
 `prototype`, `plan`, `spec`, `ticket` or `link`), with the label, URL, detail

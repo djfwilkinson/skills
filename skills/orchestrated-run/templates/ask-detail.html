@@ -18,6 +18,7 @@
      * For a numbered Discuss choice, set questionId: "5" and one item per answer,
      * e.g. { answer: "5a", recommended: true, text: "Keep the draft." }.
      * Use unique codes with the same question number. Never preselect an answer.
+     * The renderer adds a free-text custom answer to each question automatically.
      * Put shared effects in note. Never put a list of options in body or a single item.
      * For non-composable items only, label is display text and reply is a complete example.
      * Explain what to inspect or compare and which observations distinguish
@@ -35,7 +36,7 @@
      * unreadable), empty when none; shown only when live status is unavailable.
      */
     const askPageData = {
-      templateVersion: 8,
+      templateVersion: 9,
       run: {
         id: "RUN-ID",
         name: "Run name",
@@ -244,7 +245,7 @@
     .alternatives li::before { content: none; }
     .alternatives strong { color: var(--accent); }
     .shared-note { margin: 12px 0 0; font-size: 13px; }
-    .pick, .builder button, .builder textarea {
+    .pick, .builder button, .builder textarea, .custom-answer textarea {
       padding: 10px 12px; color: var(--text); background: var(--surface);
       font: inherit; border: 1px solid var(--line); border-radius: 8px;
     }
@@ -253,6 +254,9 @@
     .pick::before { content: ""; flex: none; width: 15px; height: 15px; margin-top: 3px; border: 1px solid var(--muted); border-radius: 50%; box-sizing: border-box; }
     .pick:hover, .pick[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); }
     .pick[aria-pressed=true]::before { border: 5px solid var(--accent); }
+    .custom-answer { display: block; margin-top: 14px; font-size: 13px; font-weight: 600; }
+    .custom-answer textarea { display: block; width: 100%; margin-top: 4px; font-weight: 400; font-size: 14px; resize: vertical; field-sizing: content; }
+    .custom-answer textarea:focus, .custom-answer [data-selected=true] { min-height: 80px; border-color: var(--accent); background: var(--accent-soft); }
     .builder { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; font-size: 13px; }
     .builder output { flex: 1 1 auto; }
     .builder textarea { width: 100%; resize: vertical; }
@@ -540,46 +544,80 @@
           });
         }
         if(!groups.size)return null;
-        // Only an entire first line of valid codes belongs to the picker. Notes stay verbatim.
+        // Codes first, then numbered custom answers with indented continuations, then notes.
         function read(value){
-          const [line,...notes]=value.split("\n"), selected=new Map();
-          for(const code of line.trim().toLowerCase().split(/\s+/)){
+          const lines=value.split("\n"), selected=new Map(), custom=new Map();
+          for(const code of lines[0].trim().toLowerCase().split(/\s+/)){
             const id=code.slice(0,-1);
-            if(selected.has(id)||!groups.get(id)?.some(o=>o.code===code))return {selected:new Map(),notes:value};
+            if(selected.has(id)||!groups.get(id)?.some(o=>o.code===code)){selected.clear();break}
             selected.set(id,code);
           }
-          return {selected,notes:notes.join("\n")};
+          let n=selected.size?1:0;
+          while(n<lines.length){
+            const match=lines[n].match(/^(\d+): (.*)$/);
+            if(!match||!groups.has(match[1])||selected.has(match[1]))break;
+            const [,id,first]=match, parts=[first];
+            n++;
+            while(lines[n]?.startsWith("  "))parts.push(lines[n++].slice(2));
+            const answer=parts.join("\n");
+            if(answer.trim()){
+              selected.set(id,`${id} (custom)`);
+              custom.set(id,answer);
+            }
+          }
+          return {selected,custom,notes:lines.slice(n).join("\n")};
         }
-        function change(value,code){
-          const {selected,notes}=read(value);
-          if(code==="fill"){
+        function change(value,code,answer){
+          const {selected,custom,notes}=read(value);
+          if(groups.has(code)){
+            if(!answer.trim()&&!custom.has(code))return value;
+            selected.delete(code);
+            if(answer.trim())custom.set(code,answer);
+            else custom.delete(code);
+          }else if(code==="fill"){
             for(const [id,answer] of defaults)if(!selected.has(id))selected.set(id,answer);
           }else{
             const id=code.slice(0,-1);
             if(!groups.get(id)?.some(o=>o.code===code))return value;
+            custom.delete(id);
             if(selected.get(id)===code)selected.delete(id);
             else selected.set(id,code);
           }
-          const first=[...groups.keys()].map(id=>selected.get(id)).filter(Boolean).join(" ");
-          return [first,notes].filter(Boolean).join("\n");
+          const codes=[], answers=[];
+          for(const id of groups.keys()){
+            if(custom.has(id))answers.push(`${id}: ${custom.get(id).replaceAll("\n","\n  ")}`);
+            else if(selected.has(id))codes.push(selected.get(id));
+          }
+          return [codes.join(" "),...answers,notes].filter(Boolean).join("\n");
         }
         return {picks,groups,defaults,read,change};
       }
       function bindChoices(root,field,plan){
         const buttons=root.querySelectorAll("[data-pick]");
+        const inputs=root.querySelectorAll("[data-custom]");
         const output=root.querySelector("[data-progress]");
         const fill=root.querySelector("[data-fill]");
+        let typing=null;
         function sync(){
-          const {selected}=plan.read(field.value);
+          const {selected,custom}=plan.read(field.value);
           for(const b of buttons)b.setAttribute("aria-pressed",String(selected.get(b.dataset.pick.slice(0,-1))===b.dataset.pick));
-          output.textContent=`${selected.size} of ${plan.groups.size} selected`+(selected.size?` · ${[...selected.values()].join(" ")}`:"");
+          for(const input of inputs){
+            const id=input.dataset.custom;
+            if(input!==typing)input.value=custom.get(id)??"";
+            input.dataset.selected=String(custom.has(id));
+          }
+          const summary=[...plan.groups.keys()].map(id=>selected.get(id)).filter(Boolean);
+          output.textContent=`${selected.size} of ${plan.groups.size} selected`+(selected.size?` · ${summary.join(" ")}`:"");
           if(fill)fill.disabled=[...plan.defaults.keys()].every(id=>selected.has(id));
         }
-        function choose(code){
-          field.value=plan.change(field.value,code);
+        function choose(code,input=null){
+          typing=input;
+          field.value=plan.change(field.value,code,input?.value);
           field.dispatchEvent(new Event("input",{bubbles:true}));
+          typing=null;
         }
         for(const b of buttons)b.onclick=()=>choose(b.dataset.pick);
+        for(const input of inputs)input.oninput=()=>choose(input.dataset.custom,input);
         if(fill)fill.onclick=()=>choose("fill");
         field.addEventListener("input",sync);
         sync();
@@ -632,6 +670,17 @@
           wrapper.append(list);
         }
         if (section.note) wrapper.append(element("p", "shared-note", section.note));
+        const pick = plan?.picks.get(section.items?.[0]);
+        if (pick) {
+          const label = element("label", "custom-answer", "Custom answer");
+          const input = element("textarea");
+          input.rows = 1;
+          input.dataset.custom = pick.code.slice(0, -1);
+          input.setAttribute("aria-label", `Custom answer for ${section.heading || input.dataset.custom}`);
+          input.placeholder = "Write your own answer";
+          label.append(input);
+          wrapper.append(label);
+        }
         return wrapper;
       };
       const prefixedReply = (value) => {
@@ -793,7 +842,7 @@
           replyWarning.hidden = true;
           return;
         }
-        for (const button of document.querySelectorAll("[data-pick]")) button.disabled = mode === "gone";
+        for (const control of document.querySelectorAll("[data-pick], [data-custom]")) control.disabled = mode === "gone";
         if (mode === "gone") {
           unsettledBox.hidden = true;
           replyWarning.hidden = true;
