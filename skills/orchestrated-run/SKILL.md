@@ -118,9 +118,11 @@ Objective; the orchestrator owns an active `Human and Agent Task`. See
 ## Start the run
 
 1. Create the placeholder files. Apply the `.agent-runs/` gitignore rule above.
-   Get the run code and register the run in the action ledger under
-   `HUMAN-ASKS.md`. A registration failure does not block the run or prevent
-   getting its code. When resuming a run, get its code and register it again.
+   Get the run code. On both start and explicit resume, follow **Run name and
+   Cursor chat** in `HUMAN-ASKS.md`: use one short title for the ledger and
+   the current orchestrator chat. This also applies to runs started through
+   the plan, product, defect and Minions skills. Registration and chat naming
+   are independent. Neither failure blocks the run or getting its code.
 2. Copy the default model database to the machine model database when it is
    missing, and choose each slot's model under Choosing a model in `PERSONAS.md`.
 3. Create one bootstrap Research ticket for the `researcher` with one unit per

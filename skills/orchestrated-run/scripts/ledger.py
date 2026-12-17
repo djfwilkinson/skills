@@ -5,6 +5,7 @@
   python3 ledger.py register <run-dir> [name]  list a run, then start the ledger
   python3 ledger.py complete <run-dir>       archive a completed run
   python3 ledger.py code <run-dir>            print the run code without starting the ledger
+  python3 ledger.py name <run-dir>            print the saved display name or a blank line
   python3 ledger.py serve                    run the server in the foreground
 
 Starting creates the ledger directory, replaces its index when the template's
@@ -32,7 +33,8 @@ from urllib.parse import unquote, urlsplit
 HOME = Path(os.environ.get("ACTION_LEDGER_HOME") or Path.home() / ".agent-runs" / "action-ledger")
 RUNS, PORT_FILE, PID_FILE, INDEX = HOME / "runs", HOME / "port", HOME / "pid", HOME / "index.html"
 TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "ask-index.html"
-FIRST_PORT, PORT_TRIES, VERSION = 47391, 20, 13
+FIRST_PORT, PORT_TRIES, VERSION = 47391, 20, 14
+STALE_SECONDS = 6 * 24 * 60 * 60
 NAME = f"action-ledger/{VERSION}"
 UNSETTLED = ("proposed", "ready", "active", "blocked")
 ARCHIVE_CACHE = {}
@@ -200,7 +202,8 @@ def checks(ask_id, raw, metas):
 
 def run_view(key, data):
     run = dict(data.get("run") or {}) if isinstance(data, dict) else {}
-    base, asks, history, updated, metas = Path(run.get("dir") or "/nonexistent"), [], [], 0, {}
+    base, asks, history, updated, metas = Path(run.get("dir") or "/nonexistent"), [], [], None, {}
+    run["stale"] = False
     if run.get("dir"):
         run["code"] = run_code(base)
     if not base.is_dir():
@@ -213,9 +216,10 @@ def run_view(key, data):
     cacheable = True
     for path in sorted((base / "tickets").glob("*.md")):
         try:
-            updated = max(updated, path.stat().st_mtime)
+            modified = path.stat().st_mtime
         except OSError:
             continue
+        updated = modified if updated is None else max(updated, modified)
         metas[path.stem] = ticket_yaml(path)
     for stem, meta in metas.items():
         presentation = meta.get("presentation")
@@ -242,8 +246,16 @@ def run_view(key, data):
                 if detail and item["presentedAt"] and detail["presentedAt"] == item["presentedAt"]:
                     item["detail"] = detail
             asks.append({**item, "checks": checks(stem, meta.get("may_withdraw_on"), metas) if presentation == "presented" else []})
-    if updated:
+    if updated is None:
+        # A newly registered run may not have its first ticket yet.
+        try:
+            updated = (base / "GOALS.md").stat().st_mtime
+        except OSError:
+            pass
+    if updated is not None:
         run["updatedAt"] = datetime.fromtimestamp(updated).astimezone().isoformat()
+        # Keep asks intact for direct page links, checks and archive eligibility.
+        run["stale"] = not run.get("archivedAt") and time.time() - updated > STALE_SECONDS
     statuses = goal_statuses(base)
     run["looksComplete"] = bool(statuses) and not asks and set(statuses) <= {"achieved", "abandoned"}
     view = {"key": key, "run": run, "asks": asks, "history": history}
@@ -349,7 +361,9 @@ def saved_port():
 
 def running_version():
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{saved_port()}/runs", timeout=1) as reply:
+        # The Server header is the same without a full scan of every run.
+        endpoint = "/" if INDEX.is_file() else "/runs"
+        with urllib.request.urlopen(f"http://127.0.0.1:{saved_port()}{endpoint}", timeout=1) as reply:
             found = re.match(r"action-ledger/(\d+)", reply.headers.get("Server", ""))
             return int(found[1]) if found else None
     except Exception:
@@ -426,6 +440,13 @@ def run_file(run_dir):
     return run_dir, project, RUNS / f"{project}--{run_dir.name}.json"
 
 
+def show_name(run_dir):
+    directory, _, path = run_file(run_dir)
+    run = (read_json(path) or {}).get("run") or {}
+    name = run.get("name")
+    print(name if run.get("dir") == str(directory) and name and name != directory.name else "")
+
+
 def register(run_dir, name=None):
     run_dir, project, path = run_file(run_dir)
     start(show_url=False)
@@ -463,4 +484,5 @@ def complete(run_dir):
 
 if __name__ == "__main__":
     command, *args = sys.argv[1:] or ["start"]
-    {"start": start, "serve": serve, "register": register, "complete": complete, "code": show_code}[command](*args)
+    {"start": start, "serve": serve, "register": register, "complete": complete,
+     "code": show_code, "name": show_name}[command](*args)

@@ -92,6 +92,54 @@ class LedgerTests(unittest.TestCase):
         start.assert_called_once_with(show_url=False)
         self.assertNotIn("archivedAt", ledger.read_json(path)["run"])
 
+    def test_resume_can_reuse_the_chat_title_without_starting_the_server(self):
+        path = self.registration()
+        with (mock.patch.object(ledger, "start") as start,
+              mock.patch.object(ledger, "saved_port", return_value=47400),
+              mock.patch("builtins.print") as output):
+            ledger.show_name(self.run)
+            output.assert_called_with("")
+            start.assert_not_called()
+            ledger.register(self.run, "ROLE email sign-in")
+            ledger.complete(self.run)
+            ledger.show_name(self.run)
+            output.assert_called_with("ROLE email sign-in")
+            ledger.register(self.run)
+        run = ledger.run_view(path.stem, ledger.read_json(path))["run"]
+        self.assertEqual(run["name"], "ROLE email sign-in")
+        self.assertEqual(run["id"], self.run.name)
+
+    def test_stale_is_derived_on_each_read_without_changing_open_asks(self):
+        path = self.registration()
+        self.add_answered_ask()
+        ticket = self.run / "tickets" / "T-001-DIS.md"
+        ticket.write_text(ticket.read_text().replace("resolved", "active").replace("answered", "presented"))
+        data = ledger.read_json(path)
+        now = ticket.stat().st_mtime + 6 * 86400
+        with mock.patch.object(ledger.time, "time", return_value=now) as clock:
+            self.assertFalse(ledger.run_view(path.stem, data)["run"]["stale"])
+            clock.return_value += 1
+            stale = ledger.run_view(path.stem, data)
+            self.assertTrue(stale["run"]["stale"])
+            self.assertFalse(stale["run"]["looksComplete"])
+            self.assertEqual(stale["asks"][0]["presentation"], "presented")
+            self.assertEqual(ledger.read_json(path), data)
+            other = self.run / "tickets" / "T-002-RES.md"
+            other.write_text("---\nstatus: active\n---\n")
+            ledger.os.utime(other, (now, now))
+            self.assertFalse(ledger.run_view(path.stem, data)["run"]["stale"])
+
+    def test_stale_fallback_and_archive_exclusion(self):
+        path = self.registration()
+        goals = self.run / "GOALS.md"
+        ledger.os.utime(goals, (1, 1))
+        data = ledger.read_json(path)
+        self.assertTrue(ledger.run_view(path.stem, data)["run"]["stale"])
+        archived = {"run": {**data["run"], "archivedAt": "2026-12-01T00:00:00Z"}}
+        self.assertFalse(ledger.run_view(path.stem, archived)["run"]["stale"])
+        goals.unlink()
+        self.assertFalse(ledger.run_view(path.stem, data)["run"]["stale"])
+
     def test_run_code_is_available_without_starting_the_ledger(self):
         run_alias = self.run / ".." / self.run.name
         with mock.patch.object(ledger, "start") as start, mock.patch("builtins.print") as output:

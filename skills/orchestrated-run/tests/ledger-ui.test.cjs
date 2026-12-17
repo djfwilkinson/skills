@@ -81,3 +81,37 @@ test("checks, archives, quiet runs, upcoming asks and narrow navigation", () => 
   js('togglePane("list")');
   assert.equal(elements.list.hidden, false);
 });
+
+test("stale runs stay out of All runs and reveal asks only on request", () => {
+  const { js, update, elements } = load();
+  const a = row("quiet", null, null);
+  a.asks = [];
+  const b = row("old", "2026-12-01", "2026-12-01");
+  b.run.stale = true;
+  b.asks.push({id: "T-002", presentation: "upcoming", action: "Old upcoming ask"});
+  update([a, b]);
+  assert.match(elements.folders.innerHTML, /Stale · 1[\s\S]*data-run="old"/);
+  assert.doesNotMatch(elements.folders.innerHTML, /class="count"|Old upcoming ask/);
+  assert.doesNotMatch(elements.list.innerHTML, /data-ask=|Old upcoming ask/);
+  assert.equal(js("document.title"), "Action ledger");
+  js('openRun("old")');
+  assert.match(elements.list.innerHTML, /Show asks/);
+  assert.equal(js("inbox().length"), 0);
+  js('openRun("old", true)');
+  assert.equal(js("active().key"), "old");
+  assert.match(elements.list.innerHTML, /Old upcoming ask/);
+  assert.equal(js("live.length"), 0);
+  js('openRun("")');
+  assert.equal(js("inbox().length"), 0);
+  b.run.stale = false;
+  update([a, b]);
+  assert.equal(js("active().key"), "old");
+  assert.match(elements.folders.innerHTML, /data-run="old"[^>]*>[\s\S]*?aria-label="1 pending ask">1/);
+  assert.doesNotMatch(elements.folders.innerHTML, /Stale ·|>0<\/span>/);
+  js('$("reply").value="draft"; draftChanged()');
+  b.run.stale = true;
+  update([a, b]);
+  assert.equal(js("active()"), undefined);
+  assert.doesNotMatch(elements.reader.innerHTML, /Copy to chat/);
+  assert.equal(js("drafts.size"), 1);
+});

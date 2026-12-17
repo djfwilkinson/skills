@@ -47,8 +47,12 @@ The ask index is shared by every run on the device. Use this skill's
   without starting or changing the ledger. It derives a short code such as
   `RUN-3F49A6C2DE` from the resolved run directory. The code survives changes
   to the display name, resuming, and archiving; moving the directory changes it.
-- `python3 <skill>/scripts/ledger.py register <run-dir>` registers the run,
-  then starts the ledger and prints the index URL. It is safe to repeat.
+- `python3 <skill>/scripts/ledger.py name <run-dir>` prints the registered
+  display name, or a blank line if absent or still the directory ID. It
+  does not start the ledger or change the registration.
+- `python3 <skill>/scripts/ledger.py register <run-dir> "<title>"` registers
+  the run and starts the ledger, printing the index URL. Omit the title on
+  later registrations to keep the saved name.
 - `python3 <skill>/scripts/ledger.py complete <run-dir>` archives the
   registration. The run leaves the active list, but its ticket and ask-page
   links remain available under Archived runs.
@@ -66,6 +70,25 @@ dependency, or install.
 Ask pages and the ledger are not a prepared human environment. A preview,
 service, artifact, or other resource the ask refers to still follows
 prepared-human-environment rules.
+
+## Run name and Cursor chat
+
+On start, choose a short title for the work, ideally 30 characters or fewer
+including spaces. Use the user's wording, e.g. `ROLE email sign-in`. Include
+a project or issue key if it distinguishes similar runs. Leave timestamps,
+run codes, paths and status out of the title. Keep the directory ID and code
+unchanged. On explicit resume, use `ledger.py name <run-dir>` first. Reuse
+that name unless the user requests another or it is blank.
+
+1. Register with the title as one argument. Use the identical text for
+   `run.name` in ask page data. Keep using it on later presentations, including
+   if registration failed and needs to be retried.
+2. In Cursor, when the user has requested matching chat titles for their
+   orchestrated runs, use `cursor-app-control`'s `rename_chat` with that exact
+   title for the current orchestrator chat. Respect the tool's requirement for
+   an explicit user request. Never rename another conversation, a worker chat
+   or a separate CLI question. If unavailable or declined, keep the ledger
+   name and carry on. Do not retry on each ask or after compaction.
 
 ## Template data
 
@@ -259,8 +282,9 @@ Interaction log entry, not previous turns.
 
 ## Index
 
-The ask index opens on All runs. Active run folders show the project, run ID,
-copyable run code, last update and presented count. Runs sort by latest ticket
+The ask index opens on All runs. Active run folders show the chat title,
+project, run ID, copyable run code and last update. Only runs with presented
+asks show a count badge. Runs sort by latest ticket
 update and asks by presentation time, newest first by default. The lists sort
 independently. Selecting a folder filters the inbox, upcoming work and history.
 Selecting a row opens its reading pane with ticket and ask-page links. Archived
@@ -272,6 +296,15 @@ runs and notifications include the same run code. The row and pane show:
 - a "May change" tag and check count while the ask is unsettled;
 - presentation time;
 - a link to the ask page.
+
+More than six days after the last ticket update, the ledger groups an
+unarchived run under Active runs > Stale. Before the first ticket it uses
+the update time of `GOALS.md` if available. An unknown age stays visible.
+Stale asks are hidden from All runs, upcoming work, counts and notifications.
+Selecting a stale run and choosing Show asks reveals only that run's asks.
+A ticket update brings it back automatically. This is a view filter, not
+withdrawal, completion or permission to archive. Never touch a ticket to
+change its age.
 
 The inbox keeps drafts in memory for the run key, ticket ID and presentation
 time. A draft or clipboard copy is not a reply. Copy to chat includes the run
@@ -297,7 +330,8 @@ Immediately before first presentation:
 4. set `may_withdraw_on` under Unsettled asks, mirror it into
    `ticket.mayWithdrawOn`, and write `presentation.unsettled`;
 5. set `presentation: presented`, which makes it a live row;
-6. run `scripts/ledger.py register <run-dir>`; the ledger's notifications tell
+6. run `scripts/ledger.py register <run-dir> "<title>"` with the same run
+   name as the page; the ledger's notifications tell
    the user the ask is waiting. Do not open the ask page or index in a browser,
    wait, verify, retry, or treat a script failure as a blocker;
 7. send the complete first ask in chat with links to the page and the ledger

@@ -644,6 +644,10 @@ One orchestrated-run instance: a coordinated body of work with shared run files,
 Avoid:
 - using **run** for a ticket execution or a shell command when the process instance is meant
 
+### Run name
+
+The short display title shared by the ledger and the run's Cursor chat when chat renaming is available and requested. Aim for 30 characters or fewer. A resume reuses the registered name. Renaming a run changes neither its directory ID nor its run code.
+
 ### Run code
 
 A short label such as `RUN-3F49A6C2DE` derived from the resolved run directory. It distinguishes similarly named runs in the ask index, ask pages, notifications, and chat. It is independent of the display name and archive status. It does not replace the ledger key in URLs or the ticket ID within a run.
@@ -1069,6 +1073,10 @@ The device-level action ledger page shared by every orchestrated run on the mach
 Completed runs move to an Archived runs section. Their registrations, tickets,
 and ask pages remain available for reference; archiving removes them only from
 the active list.
+
+### Stale run
+
+An unarchived run whose last ticket update was more than six days ago. Before the first ticket, the ledger uses the modification time of `GOALS.md` if known. The run stays under Active runs in the Stale folder. Its asks remain presented but are hidden from All runs, counts and alerts. Show asks reveals them for that run only. A new ticket update returns the run to the main list.
 
 ### Ledger registration
 

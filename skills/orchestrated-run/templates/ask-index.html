@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="ledger-version" content="12">
+  <meta name="ledger-version" content="13">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Action ledger</title>
 <style>
@@ -83,7 +83,12 @@ code,.mono{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wr
 .count{display:inline-grid;place-items:center;padding:2px 7px;min-width:22px;border-radius:6px;font-size:12px;line-height:17px;font-weight:620;color:var(--text);background:var(--hover)}
 .folder[aria-current=true],.folder[aria-current=true]:hover{background:var(--active);color:var(--blue)}
 .folder[aria-current=true]>svg{color:var(--blue)}
-.folder[aria-current=true] .count{color:var(--btntext);background:var(--button)}
+.folder .count{flex:none;min-width:24px;border-radius:99px;padding:3px 8px;font-size:13px;font-weight:750;color:var(--btntext);background:var(--button)}
+.stale{margin-top:8px;border-top:1px solid var(--line)}
+.stale summary{padding:12px 10px;color:var(--muted);font-size:13px;font-weight:600}
+.stale summary:hover,.stale:has([aria-current=true]) summary{color:var(--ink)}
+.stale .runEntry{margin-left:12px;border-left:1px solid var(--stroke)}
+.stale p{margin:0 10px 6px;color:var(--muted);font-size:12px}
 .folder.all{padding:12px 10px;margin:0;font-size:14px}
 .folder.all b{flex:1;font-size:14px}
 .fhead{margin:0 5px 5px 10px;gap:5px;flex-wrap:wrap}
@@ -309,13 +314,18 @@ const checksOf=a=>list(a.checks);
 const noun=n=>`${n} check${n===1?"":"s"}`;
 const mobile=()=>innerWidth<=740;
 const wide=()=>innerWidth>=1000;
-const state={scope:"",active:"",runs:"new",asks:"new",folders:true,list:true,medium:"list",mobile:"list",focus:false};
+const state={scope:"",active:"",runs:"new",asks:"new",folders:true,list:true,medium:"list",mobile:"list",focus:false,reveal:false};
 const drafts=new Map(), last=new Map();
 let groups=[], live=[], online=false, loading=null, previous="", readerKey="";
 const uid=a=>JSON.stringify([a.key,a.id,a.presentedAt||""]);
-const active=()=>live.find(a=>uid(a)===state.active);
-const scoped=()=>groups.filter(g=>!g.run.archivedAt&&(!state.scope||g.key===state.scope));
+const scoped=()=>groups.filter(g=>!g.run.archivedAt&&(state.scope?g.key===state.scope:!g.run.stale));
+const visibleGroups=()=>scoped().filter(g=>!g.run.stale||state.reveal);
+const active=()=>visibleGroups().flatMap(g=>g.pending).find(a=>uid(a)===state.active);
 const selectedRun=()=>groups.find(g=>g.key===(state.scope||active()?.key));
+function hasHiddenAsks(){
+  const group=selectedRun();
+  return group?.run.stale&&!state.reveal&&(group.asks.length||group.history.length);
+}
 function nameOf(r){
   if(r.name&&r.name!==r.id)return r.name;
   const id=text(r.id,r.key);
@@ -339,11 +349,11 @@ function byTime(a,b,mode){
   return (mode==="old"?1:-1)*(x-y);
 }
 function inbox(){
-  return live.filter(a=>!state.scope||a.key===state.scope).sort((a,b)=>
+  return visibleGroups().flatMap(g=>g.pending).sort((a,b)=>
     (state.asks==="name"?0:byTime(a.presentedAt,b.presentedAt,state.asks))||text(a.action).localeCompare(text(b.action))||uid(a).localeCompare(uid(b)));
 }
-function sortedRuns(){
-  return groups.filter(g=>!g.run.archivedAt).sort((a,b)=>
+function sortedRuns(stale=false){
+  return groups.filter(g=>!g.run.archivedAt&&Boolean(g.run.stale)===stale).sort((a,b)=>
     (state.runs==="count"?b.pending.length-a.pending.length:0)||
     (state.runs==="name"?0:byTime(a.run.updatedAt,b.run.updatedAt,state.runs))||
     nameOf(a.run).localeCompare(nameOf(b.run)));
@@ -355,7 +365,7 @@ function sortControl(which){
     ${Object.entries(labels).map(([k,l])=>`<option value="${k}" ${state[which]===k?"selected":""}>${l}</option>`).join("")}</select></label>`;
 }
 function upcoming(){
-  const rows=scoped().flatMap(g=>g.asks.filter(a=>a.presentation==="upcoming").map(a=>
+  const rows=visibleGroups().flatMap(g=>g.asks.filter(a=>a.presentation==="upcoming").map(a=>
     `<div class="annotation">${icon("time")}<div>${esc(a.action||a.id)}<small>${esc(nameOf(g.run))} · Not ready for a reply</small></div></div>`));
   return rows.length?`<section class="extra"><h3 class="label">Upcoming</h3>${rows.join("")}</section>`:"";
 }
@@ -364,24 +374,35 @@ function historyRows(g){
   return g.history.map(a=>`<div class="annotation"><div>${esc(a.action||a.id)}<small>${esc(nameOf(g.run))} · ${esc(a.presentation)}</small>
     ${ticket(a)}${a.hasPage?link(askPath(a),"Open ask"):""}</div></div>`).join("")||"<p>No recorded asks.</p>";
 }
-function renderFolders(){
-  const archived=groups.filter(g=>g.run.archivedAt).sort((a,b)=>byTime(a.run.archivedAt,b.run.archivedAt,"new"));
-  const opened=new Set(Array.from($("folders").querySelectorAll("details[open]"),d=>d.dataset.record));
-  $("folders").innerHTML=`<button class="folder all" data-run="" aria-current="${!state.scope}">${icon("inbox")}<b>All runs</b><span class="count">${live.length}</span></button>
-    <section><div class="between fhead"><h2 class="label">Active runs</h2>${sortControl("runs")}</div>
-    ${sortedRuns().map(({key,run:r,pending})=>`<div class="runEntry"><button class="folder" data-run="${esc(key)}" aria-current="${state.scope===key}" title="${esc(runLabel(r))}">${icon("folder")}
-      <span class="folderbody"><span class="between"><b>${esc(nameOf(r))}</b><span class="count">${pending.length}</span></span>
+function askCount(n){
+  return n?`<span class="count" aria-label="${n} pending ${n===1?"ask":"asks"}">${n}</span>`:"";
+}
+function runEntry({key,run:r,pending}){
+  return `<div class="runEntry"><button class="folder" data-run="${esc(key)}" aria-current="${state.scope===key}" title="${esc(runLabel(r))}">${icon("folder")}
+      <span class="folderbody"><span class="between"><b>${esc(nameOf(r))}</b>${r.stale?"":askCount(pending.length)}</span>
       <span class="between"><small>${esc(r.project||"Project")}</small>${relative(r.updatedAt,"Last updated")}</span>
       ${r.id&&r.id!==nameOf(r)?`<span class="mono folderId">${esc(r.id)}</span>`:""}
       ${r.dirMissing?"<small>Files unavailable</small>":r.looksComplete?"<small>Looks complete</small>":""}</span></button>
-      ${r.code?`<button class="runRef" data-code="${esc(r.code)}" title="Copy run code"><code>${esc(r.code)}</code>${icon("copy")}</button>`:""}</div>`).join("")}</section>
+      ${r.code?`<button class="runRef" data-code="${esc(r.code)}" title="Copy run code"><code>${esc(r.code)}</code>${icon("copy")}</button>`:""}</div>`;
+}
+function renderFolders(){
+  const archived=groups.filter(g=>g.run.archivedAt).sort((a,b)=>byTime(a.run.archivedAt,b.run.archivedAt,"new"));
+  const stale=sortedRuns(true);
+  const opened=new Set(Array.from($("folders").querySelectorAll("details[open]"),d=>d.dataset.record));
+  $("folders").innerHTML=`<button class="folder all" data-run="" aria-current="${!state.scope}">${icon("inbox")}<b>All runs</b>${askCount(live.length)}</button>
+    <section><div class="between fhead"><h2 class="label">Active runs</h2>${sortControl("runs")}</div>
+    ${sortedRuns().map(runEntry).join("")}
+    ${stale.length?`<details class="stale" data-record="stale" ${opened.has("stale")?"open":""}>
+      <summary>Stale · ${stale.length}</summary><p>No updates for more than 6 days. Asks are hidden until the run changes.</p>
+      ${stale.map(runEntry).join("")}</details>`:""}</section>
     ${upcoming()}${archived.length?`<details class="archive" data-record="" ${opened.has("")?"open":""}><summary>Archived runs · ${archived.length}</summary>
     ${archived.map(g=>`<details data-record="${esc(g.key)}" ${opened.has(g.key)?"open":""}><summary>${esc(runLabel(g.run))}</summary>
       <small>Archived ${esc(stamp(g.run.archivedAt))}</small>${historyRows(g)}</details>`).join("")}</details>`:""}`;
 }
 function renderList(){
-  const items=inbox(),past=scoped().filter(g=>g.history.length);
-  $("list").innerHTML=`<div class="between listHead"><h2 class="row">Needs a reply <span class="count">${items.length}</span></h2>${sortControl("asks")}</div>
+  const items=inbox(),past=visibleGroups().filter(g=>g.history.length);
+  const hidden=hasHiddenAsks();
+  $("list").innerHTML=`<div class="between listHead"><h2 class="row">${hidden?"Stale run":"Needs a reply"} ${askCount(items.length)}</h2>${hidden?"":sortControl("asks")}</div>
   ${items.map(a=>{
     const resources=list(a.detail?.ask?.resources),checks=checksOf(a);
     const symbol=/discuss/i.test(a.type)?"choice":/and agent/i.test(a.type)?"flow":"task";
@@ -392,7 +413,7 @@ function renderList(){
       <span class="row wrap askMeta"><span class="typeHint">${icon(symbol)}${esc(a.type||"Ask")}</span><span class="mono">${esc(a.id)}</span>
       ${resources.length?`<span class="typeHint">${icon("attachment")}${resources.length}</span>`:""}
       <span class="draftTag" ${drafts.get(uid(a))?.trim()?"":"hidden"}>Draft</span></span></button>`;
-  }).join("")||'<p class="empty">No asks need a reply.</p>'}
+  }).join("")||(hidden?'<div class="empty"><p>Asks are hidden for this run.</p><button class="outline" data-action="reveal">Show asks</button></div>':'<p class="empty">No asks need a reply.</p>')}
   <div id="moreInList">${upcoming()}</div>
   ${past.length?`<details class="history" id="history" ${$("history")?.open?"open":""}><summary>Previous asks · ${past.reduce((n,g)=>n+g.history.length,0)}</summary>
     ${past.map(historyRows).join("")}</details>`:""}`;
@@ -452,7 +473,7 @@ function replyPanel(a,data){
 function renderReader(){
   const a=active(),g=selectedRun();
   // Ticket updates elsewhere in this run must not replace an active text editor.
-  const key=JSON.stringify(a?{...a,run:[a.run.name,a.run.code,a.run.project]}:g?.run||null);
+  const key=JSON.stringify(a?{...a,run:[a.run.name,a.run.code,a.run.project]}:[g?.run,state.reveal]);
   if(readerKey===key)return;
   const editing=$("reply")&&document.activeElement===$("reply")&&$("reply").dataset.uid===state.active;
   const cursor=editing?[$("reply").selectionStart,$("reply").selectionEnd,$("reader").scrollTop]:null;
@@ -461,7 +482,7 @@ function renderReader(){
   if(!a){
     const eligible=g&&(g.run.dirMissing||g.run.looksComplete);
     $("reader").innerHTML=`<div class="sheet"><h1>${esc(g?nameOf(g.run):"All caught up")}</h1>
-      <p class="lead">${g?.run.dirMissing?"The run directory is unavailable.":eligible?"All goals are achieved or abandoned.":"No asks need a reply right now."}</p>
+      <p class="lead">${g?.run.dirMissing?"The run directory is unavailable.":eligible?"All goals are achieved or abandoned.":g?.run.stale&&!state.reveal?"No updates for more than 6 days. The next ticket update will return this run to All runs.":"No asks need a reply right now."}</p>
       ${eligible?'<p class="reason">Archiving keeps the tickets and ask pages available.</p><button class="outline" data-action="archive">Archive run</button>':""}</div>`;
     return;
   }
@@ -520,18 +541,20 @@ function openAsk(id){
   last.set(state.scope,id);state.active=id;state.mobile="reader";render();
   document.querySelector('.ask[aria-current="true"]')?.scrollIntoView({block:"nearest"});
 }
-function openRun(key){
+function openRun(key,reveal=false){
   last.set(state.scope,state.active);
   state.scope=key;state.medium="list";state.focus=false;
+  state.reveal=reveal&&Boolean(selectedRun()?.run.stale);
   const rows=inbox();
   state.active=rows.some(a=>uid(a)===last.get(key))?last.get(key):rows.length?uid(rows[0]):"";
-  state.mobile=rows.length?"list":"reader";
+  if(hasHiddenAsks())state.list=true;
+  state.mobile=rows.length||hasHiddenAsks()||state.reveal?"list":"reader";
   render();$("list").scrollTop=0;
 }
 function selectPresentation(key,id,at){
   const row=live.find(a=>a.key===key&&a.id===id&&(a.presentedAt||"")===(at||""));
   if(!row){toast("That ask is no longer current.");return}
-  state.scope=key;state.medium="list";openAsk(uid(row));
+  state.scope=key;state.reveal=false;state.medium="list";openAsk(uid(row));
 }
 // Native actions read a key only. No page can send a prompt or run a command.
 window.ledgerRunKey=()=>selectedRun()?.key||"";
@@ -569,13 +592,14 @@ function receive(rows){
     return {key,run,asks:list(asks),pending:list(asks).filter(a=>a.presentation==="presented"&&!run.archivedAt).map(attach),
             history:list(history).map(attach)};
   });
-  live=groups.flatMap(g=>g.pending);
+  live=groups.filter(g=>!g.run.stale).flatMap(g=>g.pending);
   if(state.scope&&!scoped().length)state.scope="";
-  const present=new Set(live.map(uid));
+  if(!state.scope||!selectedRun()?.run.stale)state.reveal=false;
+  const present=new Set(groups.flatMap(g=>g.pending).map(uid));
   for(const id of drafts.keys())if(!present.has(id))drafts.delete(id);
-  if(!present.has(state.active)){
+  if(!active()){
     const hadSelection=Boolean(state.active);
-    if(state.active)toast("The previous ask is no longer current.");
+    if(state.active)toast(present.has(state.active)?"This run moved to Stale.":"The previous ask is no longer current.");
     const first=inbox()[0];
     state.active=first?uid(first):"";
     if(!first&&hadSelection){state.focus=false;state.mobile="list"}
@@ -589,7 +613,7 @@ function receive(rows){
   const oldest=live.map(a=>a.presentedAt).filter(t=>Number.isFinite(Date.parse(t))).sort((x,y)=>Date.parse(x)-Date.parse(y))[0];
   $("status").textContent=`Checked ${new Date().toLocaleTimeString()}`+(oldest?` · Oldest ${age(oldest)}`:"");
   $("status").dataset.error="false";
-  if(!native)notify(live);
+  if(!native)notify(groups.flatMap(g=>g.pending));
 }
 async function refresh(){
   if(loading)return loading;
@@ -662,6 +686,7 @@ document.addEventListener("click",e=>{
     field.focus();draftChanged();return;
   }
   switch(d.action){
+    case "reveal":openRun(state.scope,true);break;
     case "back":state.mobile="list";layout();break;
     case "focus":state.focus=!state.focus;layout();break;
     case "archive":confirmArchive();break;
@@ -683,11 +708,12 @@ document.addEventListener("visibilitychange",()=>document.hidden||refresh());
         note.onclick = () => { window.focus(); selectPresentation(a.key, a.id, a.presentedAt); note.close(); };
         return note;
       };
-      const notify = (current) => {
+      const notify = (presentations) => {
         const key = (a) => `${a.key}/${a.id}/${a.presentedAt}`;
+        const current = presentations.filter(a=>!a.run.stale);
         const may = primed && document.hidden && notifyOn();
         const fresh = current.filter((a) => !seen.has(key(a)));
-        fresh.forEach((a) => seen.add(key(a)));
+        presentations.forEach((a) => seen.add(key(a)));
         for (const a of current) {
           const open = checksOf(a).length;
           const entry = tracked.get(key(a));
