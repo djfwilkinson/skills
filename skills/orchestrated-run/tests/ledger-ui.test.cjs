@@ -246,6 +246,22 @@ test("bundled inbox uses native snapshots and local review links without HTTP", 
   assert.deepEqual(load().requests, ["/runs"]);
 });
 
+test("native run management follows explicit folder selection, not the active ask", () => {
+  const selected = [];
+  const {js, update} = load({postMessage: m => selected.push([m.action,m.key])});
+  const a = row("a", null, "first"), stale = row("old", null, "old");
+  stale.run.stale = true;
+  update([a,stale]);
+  js("openAsk(uid(active()))");
+  assert.equal(js("window.ledgerRunKey()"), "");
+  assert.deepEqual(selected, []);
+  js('openRun("old"); openRun(""); openRun("a")');
+  a.run.archivedAt = "now";
+  update([a,stale]);
+  assert.deepEqual(selected,[["selection","old"],["selection",""],["selection","a"],["selection",""]]);
+  assert.equal(js("window.ledgerRunKey()"), "");
+});
+
 test("identity, independent order, review links and reply routing", () => {
   const { js, update, elements } = load();
   const a = row("a", "2026-12-16", "2026-12-17");

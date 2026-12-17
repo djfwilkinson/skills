@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="ledger-version" content="19">
+  <meta name="ledger-version" content="20">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Action ledger</title>
 <style>
@@ -683,10 +683,17 @@ function layout(){
       ${mobile()?"":`<button class="icon" data-action="focus">${icon(state.focus?"shrink":"expand")}${state.focus?"Restore":"Focus"}</button>`}`;
   }
 }
+// Only a selected folder, never the first ask in All runs, can enable native run actions.
+let reportedScope="";
+window.ledgerRunKey=()=>state.scope;
 function render(){
   const focused=document.activeElement;
   const target=["run","ask","sort","step","action"].find(k=>focused?.dataset?.[k]!==undefined);
   renderFolders();renderList();renderReader();layout();
+  if(localLedger&&reportedScope!==state.scope){
+    reportedScope=state.scope;
+    localLedger.postMessage({action:"selection",key:state.scope});
+  }
   if(target&&!focused.isConnected){
     Array.from(document.querySelectorAll(`[data-${target}]`)).find(e=>e.dataset[target]===focused.dataset[target])?.focus({preventScroll:true});
   }
@@ -712,8 +719,6 @@ function selectPresentation(key,id,at){
   if(!row){toast("That ask is no longer current.");return}
   state.scope=key;state.medium="list";openAsk(uid(row));
 }
-// The native question sheet reads a key only. No page can submit a prompt.
-window.ledgerRunKey=()=>selectedRun()?.key||"";
 function togglePane(name){
   if(mobile()){state.mobile=name==="list"||state.mobile==="folders"?"list":"folders"}
   else if(state.focus){state.focus=false;state.folders=name==="folders";state.list=name==="list";state.medium=name}

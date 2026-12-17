@@ -1074,9 +1074,17 @@ An orchestrator-written, self-contained HTML copy of one current return-to-user 
 
 The device-level action ledger page shared by every orchestrated run on the machine. The bundled ledger script copies it from the index template into the action ledger directory when it is missing or its `ledger-version` is older, and serves it from a local ledger server. It polls the ledger server, which derives each registered run's asks from its ticket YAML and ask pages. All runs is the default inbox. A run folder filters the inbox without moving files. Folders sort by last ticket update and asks by presentation time, newest first by default. The reading pane links the ticket, ask page and review resources. Copy to chat prepares a reply for the original conversation without submitting it. With browser notifications enabled, the index sends a notification for each new presented ask found in the background and one more when an unsettled ask clears. A presented row whose ask is unsettled carries a "May change" tag and a check count. Each live row names the requested action and why it exists. The index is a derived artifact, not a run file, presentation state or a source for compaction recovery. Withdrawn, answered and upcoming asks are not live rows; upcoming involvement appears separately without presenting its ask, while withdrawn and answered asks remain available under Previous asks.
 
-Completed runs move to an Archived runs section. Their registrations, tickets,
-and ask pages remain available for reference; archiving removes them only from
-the active list.
+Completed runs and runs explicitly stopped as superseded move to Archived
+runs. Their registrations, tickets and ask pages remain available for
+reference; archiving removes them only from the active list.
+
+### Stop and archive this run
+
+An explicit decision to end one run as superseded. Record the confirmation
+as a separate Discuss decision to abandon unfinished goals and cancel
+remaining work. Withdraw outstanding asks without answering them. Stopping
+preserves prior results and does not claim delivery. Archiving alone does
+not authorise abandonment.
 
 ### Stale run
 

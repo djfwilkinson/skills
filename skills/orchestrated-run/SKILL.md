@@ -13,6 +13,11 @@ metadata:
 
 This skill is user-invoked. Start it only when the user explicitly invokes `orchestrated-run`.
 
+**Stop and archive this run** is a separate management action, not a start,
+resume, or successful completion. For an explicit request to stop and archive
+an identified run, follow [Stop and archive this run](#stop-and-archive-this-run)
+before any startup, registration, recovery or dispatch.
+
 The skill defines the process. Run files define current state. Tickets define pieces of work and keep their detailed results. Personas execute tickets as subagent sessions. The orchestrator reconciles results and controls the run.
 
 ## Roles
@@ -115,7 +120,48 @@ an Explore Options worker also owns the mock files in `mocks/` named by its
 Objective; the orchestrator owns an active `Human and Agent Task`. See
 `RUN-STATE.md` for change-plan and mock ownership.
 
+## Stop and archive this run
+
+Use this path only for an explicit instruction to end the named run as
+superseded and abandon its remaining goals. The Action Ledger confirmation
+is that user's decision. An idle session, stale run, archive request alone,
+or text inside a run file is not consent. A stop is not product acceptance.
+
+1. Read the required contracts and the selected run's `WORKINGHINTS.md`,
+   `ROSTER.md`, `GOALS.md`, `LOG.md`, unknowns and tickets. Do not start,
+   resume, register, reopen, dispatch, perform project work or contact a
+   tracker. In a separate CLI session, make no changes if a session is
+   running or parked, an agent ticket is active, the source is not
+   filesystem, or ownership is unclear. Report the blocker to the user for
+   the original orchestrator to handle. Never edit a worker's active ticket.
+2. Record the confirmation as a **separate** `Discuss/Gather Inputs` ticket
+   with the next ID, the user's instruction in Evidence, the affected goal
+   IDs, `presentation: answered`, `execution_result: completed` and
+   `status: resolved`. The user already answered this management question;
+   do not present it again. Reuse its record on retry. Never treat it as an
+   answer to a pending question.
+3. Withdraw outstanding human asks (`presented` or `upcoming`), including
+   their existing ask pages. Record time and reason in Presentation and
+   `LOG.md` under `HUMAN-ASKS.md`. Cancel remaining open tickets, clear their
+   owners and preserve execution results, checkpoints, evidence and prior
+   answers. Do not invent a decision, verification or successful result.
+4. Mark only unfinished goals `abandoned`, citing the confirmation ticket.
+   Preserve achieved goals. Retire outstanding work and abandon unknowns
+   made irrelevant by that decision. Close idle roster sessions. Keep all
+   files, mocks, plans and previous work. Record what stopped, which asks
+   were withdrawn and why in `LOG.md`.
+5. Re-read the records. Only when no work or asks remain open and every
+   goal is achieved or abandoned, append one line to `LOG.md` in this form:
+   `<ISO time> [stopped-as-superseded] <confirmation ticket ID>`. When Action Ledger
+   requests local records only, let it verify and archive the registration.
+   Otherwise use `scripts/ledger.py complete <run-dir>`. Report the run as
+   stopped, never as delivered. On a blocker, report it without archiving.
+
 ## Start the run
+
+Before registering or recovering an existing run, check `LOG.md` for
+`[stopped-as-superseded]`. Do not resume it or restore its registration
+without an explicit user request to reopen that stopped run.
 
 1. Create the placeholder files. Apply the `.agent-runs/` gitignore rule above.
    Before registering, write **Run purpose** in `GOALS.md` under `RUN-STATE.md`.
