@@ -140,6 +140,23 @@ renderer displays and copies each as `<run-code> <ask-ticket-id>: <reply>`.
 
 Give each decision its own `ask.sections` entry. Put the question in
 `heading`, context in `body` and **one object per option** in `items`.
+
+Show what the user is deciding **before the choices**, in both the ledger
+and the complete chat ask. If an option adopts a proposal, model, rule or
+set of changes, show the actual changes, not just their benefits or a
+pointer such as "Use the model below".
+
+- For short proposals, put the substance in that question's `body`.
+- For a list, put a non-choice section immediately before the question.
+  Name the question in its heading, e.g. `Proposed record changes for
+  question 5`. Give each change its own `items` entry without `questionId`,
+  `answer` or `reply`. State the scope of approval and any conditions
+  before the choices. Name the proposal in the choice itself.
+
+Do not leave required context after the answer controls, only in chat, in
+the ticket, behind `detail`, or in the reply instructions. `note` after
+the choices is for shared effects, not the proposal being decided.
+
 For a numbered Discuss question with mutually exclusive answers, encode it
 even when no example reply uses that combination:
 
@@ -381,14 +398,22 @@ Immediately before first presentation:
    `templateVersion` is lower than the bundled template's, then populate or
    replace its `ORCHESTRATOR DATA` object. Apply the same rule wherever page
    data is updated;
-4. set `may_withdraw_on` under Unsettled asks, mirror it into
+4. **Check the ask in reading order.** Compare the saved `ask.sections`
+   with the ticket's current ask and the full first chat message you plan
+   to send. For each question, stop at its first option. Can a reader
+   already identify every proposed change, condition and limit on what
+   they would approve? Check lists item by item, including text that
+   follows the options in the ticket. If anything is missing or comes too
+   late, fix the page data and chat before presenting. This is a content
+   check, not a browser or server check;
+5. set `may_withdraw_on` under Unsettled asks, mirror it into
    `ticket.mayWithdrawOn`, and write `presentation.unsettled`;
-5. set `presentation: presented`, which makes it a live row;
-6. run `scripts/ledger.py register <run-dir> "<title>"` with the same run
+6. set `presentation: presented`, which makes it a live row;
+7. run `scripts/ledger.py register <run-dir> "<title>"` with the same run
    name as the page; the ledger's notifications tell
    the user the ask is waiting. Do not open the ask page or index in a browser,
    wait, verify, retry, or treat a script failure as a blocker;
-7. send the complete first ask in chat with links to the page and the ledger
+8. send the complete first ask in chat with links to the page and the ledger
    index, using the served URLs when the script succeeded and the absolute page
    path otherwise.
 
