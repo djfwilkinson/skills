@@ -6,8 +6,9 @@ const vm = require("node:vm");
 const html = readFileSync(`${__dirname}/../templates/ask-index.html`, "utf8");
 const source = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
-function load() {
+function load(bridge) {
   const elements = {};
+  const requests = [];
   const element = () => ({
     dataset: {}, value: "", hidden: false,
     addEventListener(name, fn) { this[name] = fn; },
@@ -15,12 +16,13 @@ function load() {
   });
   const document = { ...element(), getElementById(id) { return elements[id] ??= element(); } };
   const ctx = vm.createContext({
-    document, window: element(), innerWidth: 1280, URL, URLSearchParams, AbortSignal,
-    location: new URL("http://127.0.0.1:47391/"), console,
-    fetch: () => new Promise(() => {}), setTimeout() {}, clearTimeout() {}, setInterval() {}
+    document, window: { ...element(), webkit: { messageHandlers: { ledger: bridge } } },
+    innerWidth: 1280, URL, URLSearchParams, AbortSignal,
+    location: new URL(bridge?"file:///Resources/templates/ask-index.html":"http://127.0.0.1:47391/"), console,
+    fetch: url => { requests.push(url); return new Promise(() => {}); }, setTimeout() {}, clearTimeout() {}, setInterval() {}
   });
   vm.runInContext(source, ctx);
-  return { elements, js: expr => vm.runInContext(expr, ctx), update(rows) { ctx.rows = rows; ctx.receive(rows); } };
+  return { elements, requests, js: expr => vm.runInContext(expr, ctx), update(rows) { ctx.rows = rows; ctx.receive(rows); } };
 }
 
 function row(key, updatedAt, presentedAt) {
@@ -34,6 +36,22 @@ function row(key, updatedAt, presentedAt) {
       } } }], history: []
   };
 }
+
+test("bundled inbox uses native snapshots and local review links without HTTP", async () => {
+  const messages = [];
+  const { js, update, elements, requests } = load({postMessage: m => messages.push(m.action)});
+  const a = row("a", "2026-12-16", "2026-12-17");
+  a.asks[0].detail.ask.resources.push({href:"http://127.0.0.1:47400/r/a/mocks/other.html",label:"Other"});
+  update([a]);
+  assert.match(elements.reader.innerHTML, /ledger:\/\/local\/r\/a\/mocks\/page.html/);
+  assert.match(elements.reader.innerHTML, /ledger:\/\/local\/r\/a\/mocks\/other.html/);
+  assert.match(elements.reader.innerHTML, /ledger:\/\/local\/r\/a\/tickets\/T-001-DIS.md/);
+  await js("refresh()");
+  await js('copy("answer")');
+  assert.deepEqual(messages, ["refresh","copy"]);
+  assert.deepEqual(requests, []);
+  assert.deepEqual(load().requests, ["/runs"]);
+});
 
 test("identity, independent order, review links and reply routing", () => {
   const { js, update, elements } = load();

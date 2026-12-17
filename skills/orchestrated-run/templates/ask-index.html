@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="ledger-version" content="14">
+  <meta name="ledger-version" content="15">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Action ledger</title>
 <style>
@@ -313,7 +313,10 @@ const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${ico
 const esc = value => String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 // Live inbox
-const native = new URLSearchParams(location.search).has("app");
+// Only the app's bundled document gets a native bridge. Browser tabs use HTTP.
+const localLedger = location.protocol==="file:" && window.webkit?.messageHandlers?.ledger;
+const native = Boolean(localLedger) || new URLSearchParams(location.search).has("app");
+const localRoot = localLedger?"ledger://local":"";
 const text=(v,fallback="")=>String(v??"").trim()||fallback;
 const list=v=>Array.isArray(v)?v.filter(x=>x!=null):[];
 const checksOf=a=>list(a.checks);
@@ -339,7 +342,7 @@ function nameOf(r){
   return suffix===id?id:suffix.replaceAll("-"," ").replace(/^./,c=>c.toUpperCase());
 }
 const runLabel=r=>[r.code,r.project,nameOf(r)].filter(Boolean).join(" · ");
-const pathFor=(key,id,kind)=>`/r/${encodeURIComponent(key)}/${kind}/${encodeURIComponent(id)}.${kind==="asks"?"html":"md"}`;
+const pathFor=(key,id,kind)=>`${localRoot}/r/${encodeURIComponent(key)}/${kind}/${encodeURIComponent(id)}.${kind==="asks"?"html":"md"}`;
 const askPath=a=>pathFor(a.key,a.id,"asks");
 const link=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
 const ticket=a=>link(pathFor(a.key,a.id,"tickets"),a.id);
@@ -434,12 +437,15 @@ function resource(a,r){
       file=decodeURIComponent(url.pathname);
       const root=a.run.dir+"/";
       if(a.run.dir&&file.startsWith(root)){
-        href=`/r/${encodeURIComponent(a.key)}/`+file.slice(root.length).split("/").map(encodeURIComponent).join("/");
+        href=`${localRoot}/r/${encodeURIComponent(a.key)}/`+file.slice(root.length).split("/").map(encodeURIComponent).join("/");
       }
     }
+    if(localLedger&&url.protocol==="ledger:"&&url.host==="local")href=url.href;
     if(["http:","https:"].includes(url.protocol)){
-      if(["localhost","127.0.0.1"].includes(url.hostname)&&url.pathname.startsWith("/r/"))url.host=location.host;
       href=url.href;
+      if(["localhost","127.0.0.1"].includes(url.hostname)&&url.pathname.startsWith("/r/")){
+        href=(localRoot||location.origin)+url.pathname+url.search+url.hash;
+      }
     }
   }catch{}
   const hint=`${r.kind||""} ${r.label||""} ${r.href||""}`;
@@ -565,7 +571,7 @@ function selectPresentation(key,id,at){
   if(!row){toast("That ask is no longer current.");return}
   state.scope=key;state.reveal=false;state.medium="list";openAsk(uid(row));
 }
-// Native actions read a key only. No page can send a prompt or run a command.
+// The native question sheet reads a key only. No page can submit a prompt.
 window.ledgerRunKey=()=>selectedRun()?.key||"";
 function togglePane(name){
   if(mobile()){state.mobile=name==="list"||state.mobile==="folders"?"list":"folders"}
@@ -587,7 +593,11 @@ function dialog(title,html){
   if(!$("modal").open)$("modal").showModal();
 }
 async function copy(text,message="Copied. Paste into the run chat."){
-  try{await navigator.clipboard.writeText(text);toast(message)}
+  try{
+    if(localLedger)await localLedger.postMessage({action:"copy",text});
+    else await navigator.clipboard.writeText(text);
+    toast(message);
+  }
   catch{
     dialog("Copy manually",`<p>Clipboard access isn’t available here. Copy the selected text.</p><textarea class="outline" id="manual" readonly rows="5">${esc(text)}</textarea>`);
     $("manual").select();
@@ -625,6 +635,7 @@ function receive(rows){
   if(!native)notify(groups.flatMap(g=>g.pending));
 }
 async function refresh(){
+  if(localLedger)return localLedger.postMessage({action:"refresh"});
   if(loading)return loading;
   loading=(async()=>{
     try{
@@ -641,7 +652,7 @@ async function refresh(){
   })();
   return loading;
 }
-window.ledgerSelect=async(key,id,at)=>{await refresh();if(online)selectPresentation(key,id,at)};
+window.ledgerSelect=async(key,id,at)=>{if(!localLedger)await refresh();if(online)selectPresentation(key,id,at)};
 function draftChanged(){
   const value=$("reply").value;
   drafts.set(state.active,value);
@@ -658,7 +669,8 @@ function confirmArchive(){
   $("confirmArchive").onclick=async()=>{
     $("modal").close();
     try{
-      const response=await fetch(`/r/${encodeURIComponent(group.key)}/complete`,{method:"POST",headers:{"X-Action-Ledger":"complete"}});
+      const response=localLedger?await localLedger.postMessage({action:"archive",key:group.key}):
+        await fetch(`/r/${encodeURIComponent(group.key)}/complete`,{method:"POST",headers:{"X-Action-Ledger":"complete"}});
       toast(response.ok?"Run archived.":response.status===409?"Run changed. Check its current status.":"Could not archive the run.");
     }catch{toast("Ledger unavailable. Check the run before retrying.")}
     await refresh();
@@ -764,8 +776,10 @@ document.addEventListener("visibilitychange",()=>document.hidden||refresh());
       }
 
 
-refresh();
-setInterval(refresh,5000);
+if(!localLedger){
+  refresh();
+  setInterval(refresh,5000);
+}
 </script>
 </body>
 </html>
