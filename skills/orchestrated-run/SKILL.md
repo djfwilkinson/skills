@@ -82,8 +82,8 @@ Create a new run at:
 
 `<project>/.agent-runs/orchestrated-run/<timestamp>-<short-name>/`
 
-Create title-only Markdown placeholders and empty `tickets/`, `inbox/`, and
-`asks/`:
+Create `GOALS.md` with the run purpose, title-only placeholders for the
+other Markdown files and empty `tickets/`, `inbox/`, and `asks/`:
 
 ```text
 GOALS.md
@@ -118,6 +118,8 @@ Objective; the orchestrator owns an active `Human and Agent Task`. See
 ## Start the run
 
 1. Create the placeholder files. Apply the `.agent-runs/` gitignore rule above.
+   Before registering, write **Run purpose** in `GOALS.md` under `RUN-STATE.md`.
+   On resume, keep it or add it if missing. Do not recreate existing files.
    Get the run code. On both start and explicit resume, follow **Run name and
    Cursor chat** in `HUMAN-ASKS.md`: use one short title for the ledger and
    the current orchestrator chat. This also applies to runs started through
@@ -556,6 +558,7 @@ scope. Never edit an active ticket file; use its inbox. When steering
 invalidates work in progress, send a `hold` or `stop`. Block or delay
 conflicting assignment until the conflicting session reaches a checkpoint.
 Record the steering, inbox items, and tickets created in `LOG.md`.
+If the requested outcome changes, update the run purpose in `GOALS.md`.
 
 If the prompt responds to a presented Discuss or Human Task, treat it as that
 ticket's return, except when the user replies `detail` or `detail <item>`,

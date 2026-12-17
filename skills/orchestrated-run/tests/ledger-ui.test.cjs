@@ -82,6 +82,28 @@ test("checks, archives, quiet runs, upcoming asks and narrow navigation", () => 
   assert.equal(elements.list.hidden, false);
 });
 
+test("purpose is scoped to the selected run, including quiet and stale runs", () => {
+  const { js, update, elements } = load();
+  const a = row("a", null, null);
+  const b = row("b", null, null);
+  a.run.purpose = "Review <checkout> & totals.";
+  b.asks = [];
+  update([a, b]);
+  assert.doesNotMatch(elements.list.innerHTML, /Run purpose/);
+  js('openRun("a")');
+  assert.match(elements.list.innerHTML, /Review &lt;checkout&gt; &amp; totals\.[\s\S]*Needs a reply/);
+  js('openRun("b")');
+  assert.doesNotMatch(elements.list.innerHTML, /Run purpose|checkout/);
+  b.run.purpose = "Choose a plan.";
+  update([a, b]);
+  assert.match(elements.list.innerHTML, /Choose a plan\.[\s\S]*No asks/);
+  a.run.stale = true;
+  update([a, b]);
+  js('openRun("a")');
+  assert.match(elements.list.innerHTML, /Run purpose[\s\S]*Show asks/);
+  assert.doesNotMatch(elements.list.innerHTML, /data-ask=/);
+});
+
 test("stale runs stay out of All runs and reveal asks only on request", () => {
   const { js, update, elements } = load();
   const a = row("quiet", null, null);

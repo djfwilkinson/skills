@@ -648,6 +648,10 @@ Avoid:
 
 The short display title shared by the ledger and the run's Cursor chat when chat renaming is available and requested. Aim for 30 characters or fewer. A resume reuses the registered name. Renaming a run changes neither its directory ID nor its run code.
 
+### Run purpose
+
+One or two sentences describing the intended outcome of the whole run. The orchestrator records it in `GOALS.md` and updates it when the agreed outcome changes. The ledger shows it above the selected run's asks. It does not define acceptance criteria or track progress.
+
 ### Run code
 
 A short label such as `RUN-3F49A6C2DE` derived from the resolved run directory. It distinguishes similarly named runs in the ask index, ask pages, notifications, and chat. It is independent of the display name and archive status. It does not replace the ledger key in URLs or the ticket ID within a run.

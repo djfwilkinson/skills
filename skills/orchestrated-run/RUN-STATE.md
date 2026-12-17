@@ -67,6 +67,24 @@ reconciliation pass may be written once as `resolved`. `abandoned` applies only
 when the orchestrator decides it no longer matters, after Discuss when that is
 a product decision.
 
+## Run purpose
+
+Start `GOALS.md` with a `## Run purpose` heading below the file title and
+before the numbered goals. Write one plain-text paragraph of one or two
+short sentences for the user. Say what the run should achieve and for whom.
+Distinguish planning a change from delivering it. For example:
+
+```md
+## Run purpose
+Plan how applicants can verify their identity and return to an unfinished application. Give the team a set of tickets ready to file.
+```
+
+Use the user's request at startup. On resume, fill a missing purpose from
+the request and recorded goals. Revise it when the agreed outcome changes,
+not as a progress log. Leave out internal IDs, file paths, sensitive details
+and the current ask. This paragraph is display metadata, not a goal, approval
+or completion criterion.
+
 ## Goals
 
 Update `GOALS.md` when reconciled results change the wider run. When Research

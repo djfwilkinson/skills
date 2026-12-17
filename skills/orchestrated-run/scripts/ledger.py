@@ -33,7 +33,7 @@ from urllib.parse import unquote, urlsplit
 HOME = Path(os.environ.get("ACTION_LEDGER_HOME") or Path.home() / ".agent-runs" / "action-ledger")
 RUNS, PORT_FILE, PID_FILE, INDEX = HOME / "runs", HOME / "port", HOME / "pid", HOME / "index.html"
 TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "ask-index.html"
-FIRST_PORT, PORT_TRIES, VERSION = 47391, 20, 14
+FIRST_PORT, PORT_TRIES, VERSION = 47391, 20, 15
 STALE_SECONDS = 6 * 24 * 60 * 60
 NAME = f"action-ledger/{VERSION}"
 UNSETTLED = ("proposed", "ready", "active", "blocked")
@@ -156,11 +156,27 @@ def presented_detail(page, ticket_id):
         return None
 
 
-def goal_statuses(base):
+def goal_metadata(base):
     try:
-        return re.findall(r"(?m)^### Status[ \t]*\n+[ \t]*(\w+)", (base / "GOALS.md").read_text(encoding="utf-8"))
+        goals = (base / "GOALS.md").read_text(encoding="utf-8")
     except (OSError, UnicodeError):
-        return []
+        return [], ""
+    statuses = re.findall(r"(?m)^### Status[ \t]*\n+[ \t]*(\w+)", goals)
+    # Read just the purpose paragraph, never the criteria, evidence or ticket text.
+    header = re.search(r"(?im)^## Run purpose[ \t]*$", goals)
+    if header:
+        lines = []
+        for line in goals[header.end():].splitlines():
+            line = line.strip()
+            if line.startswith("#") or (not line and lines):
+                break
+            if line:
+                lines.append(line)
+        if lines:
+            return statuses, " ".join(lines)
+    # Older runs usually have a useful goal title even when the outcome is a file path.
+    title = re.search(r"(?m)^## G-\d+[ \t]+[-–—][ \t]+(.+)$", goals)
+    return statuses, title[1].strip() if title else ""
 
 
 def archive_stamp(base):
@@ -256,7 +272,7 @@ def run_view(key, data):
         run["updatedAt"] = datetime.fromtimestamp(updated).astimezone().isoformat()
         # Keep asks intact for direct page links, checks and archive eligibility.
         run["stale"] = not run.get("archivedAt") and time.time() - updated > STALE_SECONDS
-    statuses = goal_statuses(base)
+    statuses, run["purpose"] = goal_metadata(base)
     run["looksComplete"] = bool(statuses) and not asks and set(statuses) <= {"achieved", "abandoned"}
     view = {"key": key, "run": run, "asks": asks, "history": history}
     if run.get("archivedAt") and cacheable:

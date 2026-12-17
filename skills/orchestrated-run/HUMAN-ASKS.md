@@ -287,6 +287,10 @@ project, run ID, copyable run code and last update. Only runs with presented
 asks show a count badge. Runs sort by latest ticket
 update and asks by presentation time, newest first by default. The lists sort
 independently. Selecting a folder filters the inbox, upcoming work and history.
+Above that run's ask list, the ledger shows `run.purpose` from the
+`## Run purpose` paragraph in `GOALS.md`, even when there are no asks.
+Older runs fall back to the first numbered goal's title. All runs does
+not display a single run's purpose.
 Selecting a row opens its reading pane with ticket and ask-page links. Archived
 runs and notifications include the same run code. The row and pane show:
 

@@ -109,6 +109,30 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(run["name"], "ROLE email sign-in")
         self.assertEqual(run["id"], self.run.name)
 
+    def test_run_purpose_follows_goals_without_affecting_archive_eligibility(self):
+        path = self.registration()
+        goals = self.run / "GOALS.md"
+        goal = "## G-001 - Resume checkout\n\n### Outcome\nInternal details\n\n### Status\nachieved\n"
+        goals.write_text("# Goals\n\n" + goal)
+        handler = mock.Mock(path="/runs")
+
+        def current():
+            ledger.Handler.do_GET(handler)
+            return json.loads(handler.send.call_args.args[0])[0]["run"]
+
+        self.assertEqual(current()["purpose"], "Resume checkout")
+        goals.write_text("# Goals\n\n## Run purpose\n\nLet guests return to checkout.\n"
+                         "Keep their choices.\n\n" + goal)
+        run = current()
+        self.assertEqual(run["purpose"], "Let guests return to checkout. Keep their choices.")
+        self.assertTrue(run["looksComplete"])
+        goals.write_text("# Goals\n\n## Run purpose\nPlan a new checkout.\n")
+        self.assertEqual(current()["purpose"], "Plan a new checkout.")
+        self.assertFalse(current()["looksComplete"])
+        goals.write_text("# Goals\n\n## Run purpose\n\n## G-001\n### Evidence\nInternal notes")
+        self.assertEqual(current()["purpose"], "")
+        self.assertNotIn("purpose", ledger.read_json(path)["run"])
+
     def test_stale_is_derived_on_each_read_without_changing_open_asks(self):
         path = self.registration()
         self.add_answered_ask()

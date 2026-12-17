@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="ledger-version" content="13">
+  <meta name="ledger-version" content="14">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Action ledger</title>
 <style>
@@ -105,6 +105,11 @@ code,.mono{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wr
 .archive summary,.history summary{font-size:13px;font-weight:550;color:var(--muted);padding:7px 4px}
 .archive summary:hover,.history summary:hover{color:var(--ink)}
 .archive p,.history p{font-size:12px;padding:8px;color:var(--text)}
+.runInfo{padding:17px 20px;background:var(--soft);border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.runInfo h2{color:var(--blue)}
+.runInfo p,.quietPurpose{margin-top:6px;font-size:13px;line-height:1.55;color:var(--text)}
+.quietPurpose{display:none}
+#list[hidden]+#reader .quietPurpose{display:block}
 .listHead{position:sticky;top:0;z-index:1;background:var(--paper);border-bottom:1px solid var(--line);padding:18px 16px 17px 21px;flex-wrap:wrap}
 .listHead h2{font-size:16px;letter-spacing:-.025em;font-weight:650}
 .listHead .sort{font-size:12.5px}
@@ -228,6 +233,7 @@ dialog::backdrop{background:#0f142854}
   #folders,#list,#reader{width:100%;flex:1;border:none}
   #folders{padding:14px}
   .folder b,.folder.all b{font-size:15px}
+  .runInfo{padding:15px 17px}
   .listHead{padding:15px 17px}
   .ask{padding:16px 19px}
   .footer{padding:5px 12px}
@@ -402,7 +408,9 @@ function renderFolders(){
 function renderList(){
   const items=inbox(),past=visibleGroups().filter(g=>g.history.length);
   const hidden=hasHiddenAsks();
-  $("list").innerHTML=`<div class="between listHead"><h2 class="row">${hidden?"Stale run":"Needs a reply"} ${askCount(items.length)}</h2>${hidden?"":sortControl("asks")}</div>
+  const run=state.scope?selectedRun()?.run:null;
+  const info=text(run?.purpose)?`<section class="runInfo"><h2 class="label">Run purpose</h2><p>${esc(run.purpose)}</p></section>`:"";
+  $("list").innerHTML=`${info}<div class="between listHead"><h2 class="row">${hidden?"Stale run":"Needs a reply"} ${askCount(items.length)}</h2>${hidden?"":sortControl("asks")}</div>
   ${items.map(a=>{
     const resources=list(a.detail?.ask?.resources),checks=checksOf(a);
     const symbol=/discuss/i.test(a.type)?"choice":/and agent/i.test(a.type)?"flow":"task";
@@ -482,6 +490,7 @@ function renderReader(){
   if(!a){
     const eligible=g&&(g.run.dirMissing||g.run.looksComplete);
     $("reader").innerHTML=`<div class="sheet"><h1>${esc(g?nameOf(g.run):"All caught up")}</h1>
+      ${text(g?.run.purpose)?`<p class="quietPurpose">${esc(g.run.purpose)}</p>`:""}
       <p class="lead">${g?.run.dirMissing?"The run directory is unavailable.":eligible?"All goals are achieved or abandoned.":g?.run.stale&&!state.reveal?"No updates for more than 6 days. The next ticket update will return this run to All runs.":"No asks need a reply right now."}</p>
       ${eligible?'<p class="reason">Archiving keeps the tickets and ask pages available.</p><button class="outline" data-action="archive">Archive run</button>':""}</div>`;
     return;
