@@ -14,7 +14,9 @@
      * summary: one sentence stating the ask. why: why it matters to the user.
      * Covered tickets: [{ id, path, href }]
      * Resources: [{ label, href, detail, state, kind }] (optional kind: mock, prototype, plan, spec, ticket, link)
-     * Sections: [{ heading, body, items: ["Text", { text, detail, code, reply }] }]
+     * Sections: [{ heading, body, items: ["Text", { label, text, detail, code, reply }], note }]
+     * One decision per section. One item per option, e.g. label: "5a (recommended)".
+     * Put shared effects in note. Never put a list of options in body or a single item.
      * Optional reply on a decision item is one complete expectedReply example for the inbox.
      * Explain what to inspect or compare and which observations distinguish
      * the possible replies. For choices, describe each option's visible
@@ -31,7 +33,7 @@
      * unreadable), empty when none; shown only when live status is unavailable.
      */
     const askPageData = {
-      templateVersion: 6,
+      templateVersion: 7,
       run: {
         id: "RUN-ID",
         name: "Run name",
@@ -236,6 +238,10 @@
       font: 12px/1.9 ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .item-detail { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; }
+    .alternatives li { display: block; }
+    .alternatives li::before { content: none; }
+    .alternatives strong { color: var(--accent); }
+    .shared-note { margin: 12px 0 0; font-size: 13px; }
     code {
       display: block;
       margin-top: 8px;
@@ -500,6 +506,7 @@
         if (typeof item === "string") {
           content.textContent = item;
         } else {
+          if (item?.label) content.append(element("strong", "", `${item.label}: `));
           content.append(document.createTextNode(text(item?.text, "Review this item.")));
           if (item?.detail) content.append(element("span", "item-detail", item.detail));
           if (item?.code) content.append(element("code", "", item.code));
@@ -507,15 +514,32 @@
         listItem.append(content);
         return listItem;
       };
-      const renderSection = (section) => {
+      // Legacy decision paragraphs only: require consecutive labels with the same number.
+      function decisionSection(section){
+        if(section.items?.length||typeof section.body!=="string")return section;
+        const body=section.body.trim();
+        const labels=[...body.matchAll(/(?:^|\s)((\d*)([a-z])(?:[ \t]+\(recommended\))?):\s+/gi)];
+        if(labels.length<2||labels[0].index!==0||labels.some((m,i)=>
+          m[2]!==labels[0][2]||m[3].toLowerCase()!==String.fromCharCode(97+i)))return section;
+        const items=labels.map((m,i)=>({label:m[1],text:body.slice(m.index+m[0].length,labels[i+1]?.index).trim()}));
+        if(items.some(item=>!item.text))return section;
+        const last=items[items.length-1];
+        const shared=!section.note&&last.text.match(/[.!?]\s+((?:Both|Neither)\b[\s\S]*)$/);
+        if(shared)last.text=last.text.slice(0,shared.index+1);
+        return {...section,body:"",items,note:shared?shared[1]:section.note};
+      }
+      const renderSection = (raw) => {
+        const section = decisionSection(raw);
         const wrapper = element("section", "section");
         wrapper.append(element("h2", "", text(section.heading, "Details")));
         if (section.body) wrapper.append(element("p", "body-copy", section.body));
         if (Array.isArray(section.items) && section.items.length) {
           const list = element("ol", "checklist");
+          if (section.items.every(item => item?.label)) list.classList.add("alternatives");
           list.append(...section.items.map(renderItem));
           wrapper.append(list);
         }
+        if (section.note) wrapper.append(element("p", "shared-note", section.note));
         return wrapper;
       };
       const renderResponseExample = (value) => {

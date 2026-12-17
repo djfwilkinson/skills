@@ -59,6 +59,10 @@ Apply these rules to chat replies and progress updates:
 - When presenting a recommendation, proposal or decision option, state what it
   changes for the user, why, and where it knocks on other parts of the product
   or plan.
+- Give each option its own list item or form choice. Keep its label,
+  recommendation and consequences together. Put effects shared by all options
+  in a separate sentence outside the list. Never combine alternatives in one
+  paragraph.
 - Keep a short answer short. Do not add headings to a one-paragraph reply.
 - Group a longer reply by concepts the user will recognise. Use sentence-case
   headings only when they make the answer easier to scan.

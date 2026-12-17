@@ -137,6 +137,25 @@ registration failed. `ask.summary` carries that sentence and `ask.why` why the
 ask matters to the user. `expectedReply.body` states what the returned result
 must contain. Its examples omit the run code and ask ticket ID because the
 renderer displays and copies each as `<run-code> <ask-ticket-id>: <reply>`.
+
+Give each decision its own `ask.sections` entry. Put the question in
+`heading`, context in `body` and **one object per option** in `items`.
+Use `label` for the reply label and recommendation, `text` for the choice
+and `detail` for its consequences. Put a shared consequence in `note`
+after the list. Never pack options into `body`, a single item, or a string
+with line breaks. For example:
+
+```json
+{
+  "heading": "5. What happens when the price changes?",
+  "items": [
+    {"label": "5a (recommended)", "text": "Keep the draft.", "detail": "The old price is not guaranteed."},
+    {"label": "5b", "text": "Let the applicant update an unpaid draft.", "detail": "Recheck the charges."}
+  ],
+  "note": "Neither option creates another application."
+}
+```
+
 For a finite choice, include one complete reply example per option. When one
 item answers the whole decision, set that item's `reply` to the exact example
 so the user can select it in the inbox. Do not turn partial decisions or
@@ -202,6 +221,12 @@ terms such as checkpoint or boundary inspection out of the prose, except in
 the models question and model ask. IDs the user replies with, such as covered
 IDs in a grouped acceptance or defect IDs, stay as labels beside a plain
 description.
+
+In the ticket and chat, put each alternative in its own list item or form
+choice, even for a short decision in a grouped round. Before presenting,
+check that every option label has its own item on the page and that shared
+effects sit outside the last option. A combined reply such as `5a 6b 7a`
+is still one example, not a list of alternatives.
 
 When the ask needs judgement, state exactly what to inspect or compare and
 which observable results distinguish the possible replies. Explain every

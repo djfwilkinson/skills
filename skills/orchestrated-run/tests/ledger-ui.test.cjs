@@ -37,6 +37,52 @@ function row(key, updatedAt, presentedAt) {
   };
 }
 
+test("each decision option has its own row and shared effects sit outside the list", () => {
+  const { js, update, elements } = load();
+  const a = row("a", null, null);
+  const section = {
+    heading: "5. Changed terms",
+    body: "5a (recommended): Keep the draft. Explain the cost. 5b: Review new terms. Recheck charges. Neither option starts a new application."
+  };
+  a.asks[0].detail.ask.sections = [section];
+  update([a]);
+  const html = elements.reader.innerHTML;
+  assert.match(html, /<li><strong>5a \(recommended\):<\/strong> Keep the draft\. Explain the cost\.<\/li>/);
+  assert.match(html, /<li><strong>5b:<\/strong> Review new terms\. Recheck charges\.<\/li><\/ol><p class="sharedNote">Neither option/);
+  assert.doesNotMatch(html, /data-example="5[ab]"/);
+  assert.equal(section.items, undefined);
+
+  // The standalone page must work from disk, so it carries its own copy of the parser.
+  const detail = readFileSync(`${__dirname}/../templates/ask-detail.html`, "utf8");
+  const parser = detail.slice(detail.indexOf("function decisionSection("), detail.indexOf("const renderSection ="));
+  const standalone = vm.runInNewContext(`(${parser.trim()})`);
+  for (const body of [section.body, "A: One. B: Two. Both work.", "12a: One. 12b: Two. 12c: Three."]) {
+    const parsed = standalone({body});
+    assert.equal(JSON.stringify(parsed), js(`JSON.stringify(decisionSection({body:${JSON.stringify(body)}}))`));
+    assert.equal(parsed.items.length, body.includes("12c") ? 3 : 2);
+  }
+  for (const body of ["5a: Only one choice.", "5a: One. 6b: Another.", "Reply 5a 6b 7a.", "Use A: here and B: there."]) {
+    assert.equal(standalone({body}).body, body);
+  }
+});
+
+test("structured options preserve labels, escaping and complete replies", () => {
+  const { update, elements } = load();
+  const a = row("a", null, null);
+  a.asks[0].detail.ask.sections = [{
+    heading: "Decision", body: "Choose one.",
+    items: [{label:"A (recommended)", text:"First", detail:"<detail>", reply:"a"},
+            {label:"B", text:"Second", reply:"not a complete reply"}],
+    note: "Both keep <data>."
+  }];
+  update([a]);
+  const html = elements.reader.innerHTML;
+  assert.match(html, /<ol class="alternatives"><li><button class="option" data-example="a"/);
+  assert.match(html, /&lt;detail&gt;/);
+  assert.match(html, /<li><strong>B:<\/strong> Second<\/li><\/ol><p class="sharedNote">Both keep &lt;data&gt;\./);
+  assert.doesNotMatch(html, /data-example="not a complete reply"/);
+});
+
 test("bundled inbox uses native snapshots and local review links without HTTP", async () => {
   const messages = [];
   const { js, update, elements, requests } = load({postMessage: m => messages.push(m.action)});

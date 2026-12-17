@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="ledger-version" content="15">
+  <meta name="ledger-version" content="16">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Action ledger</title>
 <style>
@@ -248,6 +248,9 @@ a{color:var(--blue);text-underline-offset:3px}
 .body section+section:not(.reply){margin-top:20px}
 .body p,.body li{white-space:pre-wrap}
 .body li+li{margin-top:10px}
+.body .alternatives{list-style:none;padding:0;margin:10px 0;color:var(--text);line-height:1.55}
+.alternatives strong{color:var(--blue)}
+.body .sharedNote{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
 .body li code{display:block;background:var(--soft);padding:8px;white-space:pre-wrap}
 .editorBar{justify-content:flex-end}
 .examples{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
@@ -455,14 +458,29 @@ function resource(a,r){
   if(href)return `<a class="resourceLink" target="_blank" rel="noopener noreferrer" href="${esc(href)}">${body}${icon("next")}</a>`;
   return `<div class="resourceLink">${body}${file?`<button data-code="${esc(file)}" title="Copy file path">${icon("copy")}</button>`:""}</div>`;
 }
+// Legacy decision paragraphs only: require consecutive labels with the same number.
+function decisionSection(section){
+  if(section.items?.length||typeof section.body!=="string")return section;
+  const body=section.body.trim();
+  const labels=[...body.matchAll(/(?:^|\s)((\d*)([a-z])(?:[ \t]+\(recommended\))?):\s+/gi)];
+  if(labels.length<2||labels[0].index!==0||labels.some((m,i)=>
+    m[2]!==labels[0][2]||m[3].toLowerCase()!==String.fromCharCode(97+i)))return section;
+  const items=labels.map((m,i)=>({label:m[1],text:body.slice(m.index+m[0].length,labels[i+1]?.index).trim()}));
+  if(items.some(item=>!item.text))return section;
+  const last=items[items.length-1];
+  const shared=!section.note&&last.text.match(/[.!?]\s+((?:Both|Neither)\b[\s\S]*)$/);
+  if(shared)last.text=last.text.slice(0,shared.index+1);
+  return {...section,body:"",items,note:shared?shared[1]:section.note};
+}
 function sections(data){
-  return list(data.sections).map(s=>`<section><h2>${esc(s.heading||"Details")}</h2>${s.body?`<p>${esc(s.body)}</p>`:""}
-    ${list(s.items).length?`<ol>${list(s.items).map(i=>{
+  return list(data.sections).map(decisionSection).map(s=>`<section><h2>${esc(s.heading||"Details")}</h2>${s.body?`<p>${esc(s.body)}</p>`:""}
+    ${list(s.items).length?`<ol${list(s.items).every(i=>i.label)?' class="alternatives"':""}>${list(s.items).map(i=>{
+      const label=i.label?`<strong>${esc(i.label)}:</strong> `:"";
       const choice=i.reply&&list(data.expectedReply?.examples).includes(i.reply);
       if(choice)return `<li><button class="option" data-example="${esc(i.reply)}"><span>${icon("choice")}</span>
-        <span><b>${esc(i.text||i.reply)}</b><span class="why">${esc(i.detail||"")}</span>${i.code?`<code>${esc(i.code)}</code>`:""}</span></button></li>`;
-      return `<li>${esc(typeof i==="string"?i:i.text||"")}${i.detail?`<p>${esc(i.detail)}</p>`:""}${i.code?`<code>${esc(i.code)}</code>`:""}</li>`;
-    }).join("")}</ol>`:""}</section>`).join("");
+        <span>${label}<b>${esc(i.text||i.reply)}</b><span class="why">${esc(i.detail||"")}</span>${i.code?`<code>${esc(i.code)}</code>`:""}</span></button></li>`;
+      return `<li>${label}${esc(typeof i==="string"?i:i.text||"")}${i.detail?`<p>${esc(i.detail)}</p>`:""}${i.code?`<code>${esc(i.code)}</code>`:""}</li>`;
+    }).join("")}</ol>`:""}${s.note?`<p class="sharedNote">${esc(s.note)}</p>`:""}</section>`).join("");
 }
 function prefix(a){
   return [a.run.code,a.id+":"].filter(Boolean).join(" ");
