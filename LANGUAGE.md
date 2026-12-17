@@ -1080,7 +1080,7 @@ the active list.
 
 ### Stale run
 
-An unarchived run whose last ticket update was more than six days ago. Before the first ticket, the ledger uses the modification time of `GOALS.md` if known. The run stays under Active runs in the Stale folder. Its asks remain presented but are hidden from All runs, counts and alerts. Show asks reveals them for that run only. A new ticket update returns the run to the main list.
+An unarchived run whose last ticket update was more than six days ago. Before the first ticket, the ledger uses the modification time of `GOALS.md` if known. The run stays under Active runs in the Stale folder. Its asks remain presented but do not appear in All runs, the Dock badge or alerts. The run row shows its pending ask count when nonzero. Selecting the run shows its asks immediately. A new ticket update returns the run to the main list.
 
 ### Ledger registration
 

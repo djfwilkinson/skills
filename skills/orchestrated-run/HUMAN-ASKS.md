@@ -352,8 +352,10 @@ runs and notifications include the same run code. The row and pane show:
 More than six days after the last ticket update, the ledger groups an
 unarchived run under Active runs > Stale. Before the first ticket it uses
 the update time of `GOALS.md` if available. An unknown age stays visible.
-Stale asks are hidden from All runs, upcoming work, counts and notifications.
-Selecting a stale run and choosing Show asks reveals only that run's asks.
+All runs excludes stale asks, including upcoming and previous asks. Stale
+asks do not contribute to the Dock badge or trigger notifications. Each
+stale run shows its own pending count when nonzero. Selecting it immediately
+shows its asks, upcoming work and history just like any other run.
 A ticket update brings it back automatically. This is a view filter, not
 withdrawal, completion or permission to archive. Never touch a ticket to
 change its age.

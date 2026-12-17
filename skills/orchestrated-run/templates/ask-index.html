@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="ledger-version" content="18">
+  <meta name="ledger-version" content="19">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Action ledger</title>
 <style>
@@ -337,18 +337,13 @@ const checksOf=a=>list(a.checks);
 const noun=n=>`${n} check${n===1?"":"s"}`;
 const mobile=()=>innerWidth<=740;
 const wide=()=>innerWidth>=1000;
-const state={scope:"",active:"",runs:"new",asks:"new",folders:true,list:true,medium:"list",mobile:"list",focus:false,reveal:false};
+const state={scope:"",active:"",runs:"new",asks:"new",folders:true,list:true,medium:"list",mobile:"list",focus:false};
 const drafts=new Map(), last=new Map();
 let groups=[], live=[], online=false, loading=null, previous="", readerKey="";
 const uid=a=>JSON.stringify([a.key,a.id,a.presentedAt||""]);
 const scoped=()=>groups.filter(g=>!g.run.archivedAt&&(state.scope?g.key===state.scope:!g.run.stale));
-const visibleGroups=()=>scoped().filter(g=>!g.run.stale||state.reveal);
-const active=()=>visibleGroups().flatMap(g=>g.pending).find(a=>uid(a)===state.active);
+const active=()=>scoped().flatMap(g=>g.pending).find(a=>uid(a)===state.active);
 const selectedRun=()=>groups.find(g=>g.key===(state.scope||active()?.key));
-function hasHiddenAsks(){
-  const group=selectedRun();
-  return group?.run.stale&&!state.reveal&&(group.asks.length||group.history.length);
-}
 function nameOf(r){
   if(r.name&&r.name!==r.id)return r.name;
   const id=text(r.id,r.key);
@@ -372,7 +367,7 @@ function byTime(a,b,mode){
   return (mode==="old"?1:-1)*(x-y);
 }
 function inbox(){
-  return visibleGroups().flatMap(g=>g.pending).sort((a,b)=>
+  return scoped().flatMap(g=>g.pending).sort((a,b)=>
     (state.asks==="name"?0:byTime(a.presentedAt,b.presentedAt,state.asks))||text(a.action).localeCompare(text(b.action))||uid(a).localeCompare(uid(b)));
 }
 function sortedRuns(stale=false){
@@ -388,7 +383,7 @@ function sortControl(which){
     ${Object.entries(labels).map(([k,l])=>`<option value="${k}" ${state[which]===k?"selected":""}>${l}</option>`).join("")}</select></label>`;
 }
 function upcoming(){
-  const rows=visibleGroups().flatMap(g=>g.asks.filter(a=>a.presentation==="upcoming").map(a=>
+  const rows=scoped().flatMap(g=>g.asks.filter(a=>a.presentation==="upcoming").map(a=>
     `<div class="annotation">${icon("time")}<div>${esc(a.action||a.id)}<small>${esc(nameOf(g.run))} · Not ready for a reply</small></div></div>`));
   return rows.length?`<section class="extra"><h3 class="label">Upcoming</h3>${rows.join("")}</section>`:"";
 }
@@ -402,7 +397,7 @@ function askCount(n){
 }
 function runEntry({key,run:r,pending}){
   return `<div class="runEntry"><button class="folder" data-run="${esc(key)}" aria-current="${state.scope===key}" title="${esc(runLabel(r))}">${icon("folder")}
-      <span class="folderbody"><span class="between"><b>${esc(nameOf(r))}</b>${r.stale?"":askCount(pending.length)}</span>
+      <span class="folderbody"><span class="between"><b>${esc(nameOf(r))}</b>${askCount(pending.length)}</span>
       <span class="between"><small>${esc(r.project||"Project")}</small>${relative(r.updatedAt,"Last updated")}</span>
       ${r.id&&r.id!==nameOf(r)?`<span class="mono folderId">${esc(r.id)}</span>`:""}
       ${r.dirMissing?"<small>Files unavailable</small>":r.looksComplete?"<small>Looks complete</small>":""}</span></button>
@@ -416,18 +411,17 @@ function renderFolders(){
     <section><div class="between fhead"><h2 class="label">Active runs</h2>${sortControl("runs")}</div>
     ${sortedRuns().map(runEntry).join("")}
     ${stale.length?`<details class="stale" data-record="stale" ${opened.has("stale")?"open":""}>
-      <summary>Stale · ${stale.length}</summary><p>No updates for more than 6 days. Asks are hidden until the run changes.</p>
+      <summary>Stale · ${stale.length}</summary><p>No updates for more than 6 days. Select a run to see its asks.</p>
       ${stale.map(runEntry).join("")}</details>`:""}</section>
     ${upcoming()}${archived.length?`<details class="archive" data-record="" ${opened.has("")?"open":""}><summary>Archived runs · ${archived.length}</summary>
     ${archived.map(g=>`<details data-record="${esc(g.key)}" ${opened.has(g.key)?"open":""}><summary>${esc(runLabel(g.run))}</summary>
       <small>Archived ${esc(stamp(g.run.archivedAt))}</small>${historyRows(g)}</details>`).join("")}</details>`:""}`;
 }
 function renderList(){
-  const items=inbox(),past=visibleGroups().filter(g=>g.history.length);
-  const hidden=hasHiddenAsks();
+  const items=inbox(),past=scoped().filter(g=>g.history.length);
   const run=state.scope?selectedRun()?.run:null;
   const info=text(run?.purpose)?`<section class="runInfo"><h2 class="label">Run purpose</h2><p>${esc(run.purpose)}</p></section>`:"";
-  $("list").innerHTML=`${info}<div class="between listHead"><h2 class="row">${hidden?"Stale run":"Needs a reply"} ${askCount(items.length)}</h2>${hidden?"":sortControl("asks")}</div>
+  $("list").innerHTML=`${info}<div class="between listHead"><h2 class="row">Needs a reply ${askCount(items.length)}</h2>${sortControl("asks")}</div>
   ${items.map(a=>{
     const resources=list(a.detail?.ask?.resources),checks=checksOf(a);
     const symbol=/discuss/i.test(a.type)?"choice":/and agent/i.test(a.type)?"flow":"task";
@@ -438,7 +432,7 @@ function renderList(){
       <span class="row wrap askMeta"><span class="typeHint">${icon(symbol)}${esc(a.type||"Ask")}</span><span class="mono">${esc(a.id)}</span>
       ${resources.length?`<span class="typeHint">${icon("attachment")}${resources.length}</span>`:""}
       <span class="draftTag" ${drafts.get(uid(a))?.trim()?"":"hidden"}>Draft</span></span></button>`;
-  }).join("")||(hidden?'<div class="empty"><p>Asks are hidden for this run.</p><button class="outline" data-action="reveal">Show asks</button></div>':'<p class="empty">No asks need a reply.</p>')}
+  }).join("")||'<p class="empty">No asks need a reply.</p>'}
   <div id="moreInList">${upcoming()}</div>
   ${past.length?`<details class="history" id="history" ${$("history")?.open?"open":""}><summary>Previous asks · ${past.reduce((n,g)=>n+g.history.length,0)}</summary>
     ${past.map(historyRows).join("")}</details>`:""}`;
@@ -625,7 +619,7 @@ function replyPanel(a,data,plan){
 function renderReader(){
   const a=active(),g=selectedRun();
   // Ticket updates elsewhere in this run must not replace an active text editor.
-  const key=JSON.stringify(a?{...a,run:[a.run.name,a.run.code,a.run.project]}:[g?.run,state.reveal]);
+  const key=JSON.stringify(a?{...a,run:[a.run.name,a.run.code,a.run.project]}:g?.run??null);
   if(readerKey===key)return;
   const editor=document.activeElement;
   const editing=$("reply")&&(editor===$("reply")||editor?.dataset?.custom)&&$("reply").dataset.uid===state.active;
@@ -636,7 +630,7 @@ function renderReader(){
     const eligible=g&&(g.run.dirMissing||g.run.looksComplete);
     $("reader").innerHTML=`<div class="sheet"><h1>${esc(g?nameOf(g.run):"All caught up")}</h1>
       ${text(g?.run.purpose)?`<p class="quietPurpose">${esc(g.run.purpose)}</p>`:""}
-      <p class="lead">${g?.run.dirMissing?"The run directory is unavailable.":eligible?"All goals are achieved or abandoned.":g?.run.stale&&!state.reveal?"No updates for more than 6 days. The next ticket update will return this run to All runs.":"No asks need a reply right now."}</p>
+      <p class="lead">${g?.run.dirMissing?"The run directory is unavailable.":eligible?"All goals are achieved or abandoned.":"No asks need a reply right now."}</p>
       ${eligible?'<p class="reason">Archiving keeps the tickets and ask pages available.</p><button class="outline" data-action="archive">Archive run</button>':""}</div>`;
     return;
   }
@@ -702,20 +696,21 @@ function openAsk(id){
   last.set(state.scope,id);state.active=id;state.mobile="reader";render();
   document.querySelector('.ask[aria-current="true"]')?.scrollIntoView({block:"nearest"});
 }
-function openRun(key,reveal=false){
+function openRun(key){
   last.set(state.scope,state.active);
   state.scope=key;state.medium="list";state.focus=false;
-  state.reveal=reveal&&Boolean(selectedRun()?.run.stale);
   const rows=inbox();
   state.active=rows.some(a=>uid(a)===last.get(key))?last.get(key):rows.length?uid(rows[0]):"";
-  if(hasHiddenAsks())state.list=true;
-  state.mobile=rows.length||hasHiddenAsks()||state.reveal?"list":"reader";
+  const group=key&&selectedRun();
+  const hasAsks=group&&(group.asks.length||group.history.length);
+  if(hasAsks&&group.run.stale)state.list=true;
+  state.mobile=rows.length||hasAsks?"list":"reader";
   render();$("list").scrollTop=0;
 }
 function selectPresentation(key,id,at){
   const row=live.find(a=>a.key===key&&a.id===id&&(a.presentedAt||"")===(at||""));
   if(!row){toast("That ask is no longer current.");return}
-  state.scope=key;state.reveal=false;state.medium="list";openAsk(uid(row));
+  state.scope=key;state.medium="list";openAsk(uid(row));
 }
 // The native question sheet reads a key only. No page can submit a prompt.
 window.ledgerRunKey=()=>selectedRun()?.key||"";
@@ -759,7 +754,6 @@ function receive(rows){
   });
   live=groups.filter(g=>!g.run.stale).flatMap(g=>g.pending);
   if(state.scope&&!scoped().length)state.scope="";
-  if(!state.scope||!selectedRun()?.run.stale)state.reveal=false;
   const present=new Set(groups.flatMap(g=>g.pending).map(uid));
   for(const id of drafts.keys())if(!present.has(id))drafts.delete(id);
   if(!active()){
@@ -854,7 +848,6 @@ document.addEventListener("click",e=>{
   }
   switch(d.action){
     case "review":$("reply").focus();$("reply").scrollIntoView({block:"center"});break;
-    case "reveal":openRun(state.scope,true);break;
     case "back":state.mobile="list";layout();break;
     case "focus":state.focus=!state.focus;layout();break;
     case "archive":confirmArchive();break;
