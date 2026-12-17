@@ -12,12 +12,13 @@ function load(bridge) {
   const element = () => ({
     dataset: {}, value: "", hidden: false,
     addEventListener(name, fn) { this[name] = fn; },
-    setAttribute() {}, focus() {}, querySelectorAll() { return []; }, querySelector() { return null; }
+    setAttribute(key, value) { this[key] = value; }, focus() {}, querySelectorAll() { return []; },
+    querySelector(key) { return key === "[data-progress]" ? (elements.progress ??= element()) : null; }
   });
   const document = { ...element(), getElementById(id) { return elements[id] ??= element(); } };
   const ctx = vm.createContext({
     document, window: { ...element(), webkit: { messageHandlers: { ledger: bridge } } },
-    innerWidth: 1280, URL, URLSearchParams, AbortSignal,
+    innerWidth: 1280, URL, URLSearchParams, AbortSignal, Event,
     location: new URL(bridge?"file:///Resources/templates/ask-index.html":"http://127.0.0.1:47391/"), console,
     fetch: url => { requests.push(url); return new Promise(() => {}); }, setTimeout() {}, clearTimeout() {}, setInterval() {}
   });
@@ -77,10 +78,123 @@ test("structured options preserve labels, escaping and complete replies", () => 
   }];
   update([a]);
   const html = elements.reader.innerHTML;
-  assert.match(html, /<ol class="alternatives"><li><button class="option" data-example="a"/);
+  assert.match(html, /<ol class="alternatives" aria-label="Decision"><li><button class="option" data-example="a"/);
   assert.match(html, /&lt;detail&gt;/);
   assert.match(html, /<li><strong>B:<\/strong> Second<\/li><\/ol><p class="sharedNote">Both keep &lt;data&gt;\./);
   assert.doesNotMatch(html, /data-example="not a complete reply"/);
+});
+
+test("numbered choices build an editable draft without needing combination examples", () => {
+  const { js, update, elements } = load();
+  const a = row("a", null, "first");
+  const ask = a.asks[0].detail.ask;
+  ask.sections = ["5","6","7"].map(questionId => ({
+    questionId, heading:`${questionId}. Choose`,
+    items:[{answer:questionId+"a", text:"First", recommended:questionId!=="7"}, {answer:questionId+"b", text:"Second"}]
+  }));
+  ask.expectedReply.examples = ["detail 5"];
+  update([a]);
+  assert.equal(elements.reader.innerHTML.match(/data-pick=/g).length, 6);
+  assert.equal(elements.progress.textContent, "0 of 3 selected");
+  const plan = js("choicePlan(active().detail.ask.sections,active().type,[])");
+  const buttons = ["5a","5b","6a","6b","7a","7b"].map(pick => ({
+    dataset:{pick}, setAttribute(key,value){ this[key]=value; }
+  }));
+  const fill = {}, output = {};
+  const root = {querySelectorAll:()=>buttons,querySelector:key=>key==="[data-fill]"?fill:output};
+  const field = elements.reply;
+  field.dispatchEvent = e => { field[e.type](); js("draftChanged()"); };
+  js("bindChoices")(root,field,plan);
+  buttons[3].onclick();
+  buttons[1].onclick();
+  assert.equal(field.value,"5b 6b");
+  assert.equal(js("drafts.get(state.active)"),"5b 6b");
+  field.value += "\nKeep the old draft.";
+  buttons[0].onclick();
+  assert.equal(field.value,"5a 6b\nKeep the old draft.");
+  assert.equal(buttons[1]["aria-pressed"],"false");
+  buttons[0].onclick();
+  assert.equal(field.value,"6b\nKeep the old draft.");
+  fill.onclick();
+  assert.equal(field.value,"5a 6b\nKeep the old draft.");
+  assert.equal(output.textContent,"2 of 3 selected · 5a 6b");
+  assert.equal(fill.disabled,true);
+  field.value = "5b 6a 7b\nMy notes";
+  field.dispatchEvent(new Event("input"));
+  assert.equal(buttons[5]["aria-pressed"],"true");
+  assert.equal(js('replyText(active(),$("reply").value)'),"RUN-a T-001-DIS: 5b 6a 7b\nMy notes");
+  a.asks[0].presentedAt = "second";
+  update([a]);
+  assert.equal(js("drafts.size"),0);
+});
+
+test("existing lettered rounds can mix choices, but ambiguous labels stay plain", () => {
+  const { js, update, elements } = load();
+  const a = row("a", null, null);
+  const ask = a.asks[0].detail.ask;
+  ask.sections = [5,6,7,8,9].map(id => ({
+    heading:`${id}. Choose`, body:`${id}a (recommended): First. ${id}b: Second. Both work.`
+  }));
+  ask.expectedReply.examples = ["recs","accept","5a 6a 7a 8a 9a","accept, except 8b","detail 9"];
+  update([a]);
+  assert.equal(elements.reader.innerHTML.match(/data-pick=/g).length,10);
+  assert.doesNotMatch(elements.reader.innerHTML,/data-example="(?:accept|recs|5a)/);
+  assert.match(elements.reader.innerHTML,/data-example="detail 9"/);
+  const make = js("choicePlan");
+  const sections = ask.sections.map(js("decisionSection"));
+  const plan = make(sections,"Discuss/Gather Inputs",ask.expectedReply.examples);
+  assert.equal(["9b","5b","8b","fill"].reduce(plan.change,""),"5b 6a 7a 8b 9b");
+  assert.equal(make(sections,"Human Task",ask.expectedReply.examples),null);
+  assert.equal(make(sections,"Discuss",[]),null);
+  assert.equal(make([sections[0],sections[0]],"Discuss",ask.expectedReply.examples),null);
+  assert.equal(make([{questionId:"1",items:[{answer:"1a"},{answer:"2b"}]}],"Discuss",[]),null);
+  assert.equal(plan.change("Please explain 5b.","6a"),"6a\nPlease explain 5b.");
+});
+
+test("both self-contained renderers use the same choice logic", () => {
+  const detail = readFileSync(`${__dirname}/../templates/ask-detail.html`, "utf8");
+  const block = html => html.match(/function choicePlan\([\s\S]*?\/\/ End shared picker\./)[0].replace(/^ +/gm,"");
+  assert.equal(block(detail),block(source));
+  for (const [,script] of detail.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(script);
+});
+
+test("standalone pages copy selected answers only while presented", async () => {
+  const html = readFileSync(`${__dirname}/../templates/ask-detail.html`, "utf8");
+  const renderer = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][1][1];
+  for (const state of ["upcoming","answered","withdrawn","presented"]) {
+    const nodes = [], ids = {}, copied = [];
+    function createElement(tag) {
+      const listeners = {};
+      const node = {tag, dataset:{}, value:"", classList:{add(){}},
+        append(){}, replaceChildren(){}, insertBefore(){}, setAttribute(){},
+        addEventListener(name, fn){ (listeners[name] ??= []).push(fn); },
+        dispatchEvent(e){ for(const fn of listeners[e.type])fn(e); }
+      };
+      nodes.push(node);
+      return node;
+    }
+    const document = {createElement, createTextNode:String, getElementById:id=>ids[id] ??= createElement("div"),
+      querySelectorAll:()=>nodes.filter(n=>n.dataset.pick),
+      querySelector:key=>nodes.find(n=>(key==="[data-progress]"?"progress":"fill") in n.dataset)
+    };
+    const askPageData = {presentation:{state},run:{code:"RUN-A"},ticket:{id:"T-001-DIS",type:"Discuss"},
+      ask:{sections:[{questionId:"2",items:[{answer:"2a",text:"First"},{answer:"2b",text:"Second"}]}]}};
+    vm.runInNewContext(renderer, {askPageData, document, Event, URL, location:new URL("file:///ask.html"),
+      window:{isSecureContext:true}, navigator:{clipboard:{writeText:v=>copied.push(v)}},
+      console:{error(message,error){throw error;}}
+    });
+    const choices = document.querySelectorAll();
+    assert.equal(ids["expected-reply"].hidden, state!=="presented");
+    assert.equal(choices.length,state==="presented"?2:0);
+    if (state!=="presented") continue;
+    const copy = nodes.find(n=>n.textContent==="Copy to chat");
+    assert.equal(copy.disabled,true);
+    choices[1].onclick();
+    assert.equal(copy.disabled,false);
+    assert.deepEqual(copied,[]);
+    await copy.onclick();
+    assert.deepEqual(copied,["RUN-A T-001-DIS: 2b"]);
+  }
 });
 
 test("bundled inbox uses native snapshots and local review links without HTTP", async () => {

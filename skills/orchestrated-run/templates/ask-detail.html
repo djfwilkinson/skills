@@ -14,10 +14,12 @@
      * summary: one sentence stating the ask. why: why it matters to the user.
      * Covered tickets: [{ id, path, href }]
      * Resources: [{ label, href, detail, state, kind }] (optional kind: mock, prototype, plan, spec, ticket, link)
-     * Sections: [{ heading, body, items: ["Text", { label, text, detail, code, reply }], note }]
-     * One decision per section. One item per option, e.g. label: "5a (recommended)".
+     * Sections: [{ heading, body, questionId, items: ["Text", { answer, recommended, text, detail, code }], note }]
+     * For a numbered Discuss choice, set questionId: "5" and one item per answer,
+     * e.g. { answer: "5a", recommended: true, text: "Keep the draft." }.
+     * Use unique codes with the same question number. Never preselect an answer.
      * Put shared effects in note. Never put a list of options in body or a single item.
-     * Optional reply on a decision item is one complete expectedReply example for the inbox.
+     * For non-composable items only, label is display text and reply is a complete example.
      * Explain what to inspect or compare and which observations distinguish
      * the possible replies. For choices, describe each option's visible
      * behavior, downstream effects, and whether it can be deferred.
@@ -33,7 +35,7 @@
      * unreadable), empty when none; shown only when live status is unavailable.
      */
     const askPageData = {
-      templateVersion: 7,
+      templateVersion: 8,
       run: {
         id: "RUN-ID",
         name: "Run name",
@@ -242,6 +244,19 @@
     .alternatives li::before { content: none; }
     .alternatives strong { color: var(--accent); }
     .shared-note { margin: 12px 0 0; font-size: 13px; }
+    .pick, .builder button, .builder textarea {
+      padding: 10px 12px; color: var(--text); background: var(--surface);
+      font: inherit; border: 1px solid var(--line); border-radius: 8px;
+    }
+    .pick, .builder button { cursor: pointer; }
+    .pick { display: flex; gap: 10px; text-align: left; width: 100%; }
+    .pick::before { content: ""; flex: none; width: 15px; height: 15px; margin-top: 3px; border: 1px solid var(--muted); border-radius: 50%; box-sizing: border-box; }
+    .pick:hover, .pick[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); }
+    .pick[aria-pressed=true]::before { border: 5px solid var(--accent); }
+    .builder { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; font-size: 13px; }
+    .builder output { flex: 1 1 auto; }
+    .builder textarea { width: 100%; resize: vertical; }
+    .builder button:disabled, .pick:disabled { cursor: default; opacity: .6; }
     code {
       display: block;
       margin-top: 8px;
@@ -500,18 +515,95 @@
         if (resource.state) node.append(element("span", "resource-state", resource.state));
         return node;
       };
-      const renderItem = (item) => {
+      // Shared with the self-contained ask page. A pick is one answer, never a whole reply.
+      function choicePlan(sections,type,examples){
+        const groups=new Map(), picks=new Map(), defaults=new Map();
+        const sampleCodes=new Set(examples.flatMap(v=>String(v).toLowerCase().split(/\s+/)));
+        if(/^discuss\b/i.test(type))for(const s of sections){
+          if(!Array.isArray(s.items)||s.items.length<2)continue;
+          const legacy=s.questionId==null;
+          const id=legacy?String(s.heading).match(/^(\d+)[.)]\s/)?.[1]:String(s.questionId);
+          if(!/^\d+$/.test(id))continue;
+          const options=s.items.map(i=>{
+            const match=legacy&&String(i?.label).match(/^(\d+[a-z])(?:\s+(\(recommended\)))?$/i);
+            const code=legacy?match?.[1].toLowerCase():i?.answer;
+            return {code,recommended:legacy?Boolean(match?.[2]):i?.recommended===true};
+          });
+          if(options.some(({code},i)=>typeof code!=="string"||!/^\d+[a-z]$/.test(code)||code.slice(0,-1)!==id||s.items[i]?.reply)||
+             new Set(options.map(o=>o.code)).size!==options.length||options.filter(o=>o.recommended).length>1||
+             (legacy&&!options.some(o=>sampleCodes.has(o.code))))continue;
+          if(groups.has(id))return null;
+          groups.set(id,options);
+          options.forEach((o,i)=>{
+            picks.set(s.items[i],o);
+            if(o.recommended)defaults.set(id,o.code);
+          });
+        }
+        if(!groups.size)return null;
+        // Only an entire first line of valid codes belongs to the picker. Notes stay verbatim.
+        function read(value){
+          const [line,...notes]=value.split("\n"), selected=new Map();
+          for(const code of line.trim().toLowerCase().split(/\s+/)){
+            const id=code.slice(0,-1);
+            if(selected.has(id)||!groups.get(id)?.some(o=>o.code===code))return {selected:new Map(),notes:value};
+            selected.set(id,code);
+          }
+          return {selected,notes:notes.join("\n")};
+        }
+        function change(value,code){
+          const {selected,notes}=read(value);
+          if(code==="fill"){
+            for(const [id,answer] of defaults)if(!selected.has(id))selected.set(id,answer);
+          }else{
+            const id=code.slice(0,-1);
+            if(!groups.get(id)?.some(o=>o.code===code))return value;
+            if(selected.get(id)===code)selected.delete(id);
+            else selected.set(id,code);
+          }
+          const first=[...groups.keys()].map(id=>selected.get(id)).filter(Boolean).join(" ");
+          return [first,notes].filter(Boolean).join("\n");
+        }
+        return {picks,groups,defaults,read,change};
+      }
+      function bindChoices(root,field,plan){
+        const buttons=root.querySelectorAll("[data-pick]");
+        const output=root.querySelector("[data-progress]");
+        const fill=root.querySelector("[data-fill]");
+        function sync(){
+          const {selected}=plan.read(field.value);
+          for(const b of buttons)b.setAttribute("aria-pressed",String(selected.get(b.dataset.pick.slice(0,-1))===b.dataset.pick));
+          output.textContent=`${selected.size} of ${plan.groups.size} selected`+(selected.size?` · ${[...selected.values()].join(" ")}`:"");
+          if(fill)fill.disabled=[...plan.defaults.keys()].every(id=>selected.has(id));
+        }
+        function choose(code){
+          field.value=plan.change(field.value,code);
+          field.dispatchEvent(new Event("input",{bubbles:true}));
+        }
+        for(const b of buttons)b.onclick=()=>choose(b.dataset.pick);
+        if(fill)fill.onclick=()=>choose("fill");
+        field.addEventListener("input",sync);
+        sync();
+      }
+      // End shared picker.
+      const renderItem = (item, pick) => {
         const listItem = document.createElement("li");
         const content = document.createElement("span");
         if (typeof item === "string") {
           content.textContent = item;
         } else {
-          if (item?.label) content.append(element("strong", "", `${item.label}: `));
+          const label = pick ? pick.code + (pick.recommended ? " (recommended)" : "") : item?.label || item?.answer;
+          if (label) content.append(element("strong", "", `${label}: `));
           content.append(document.createTextNode(text(item?.text, "Review this item.")));
           if (item?.detail) content.append(element("span", "item-detail", item.detail));
           if (item?.code) content.append(element("code", "", item.code));
         }
-        listItem.append(content);
+        if (pick) {
+          const button = element("button", "pick");
+          button.type = "button";
+          button.dataset.pick = pick.code;
+          button.append(content);
+          listItem.append(button);
+        } else listItem.append(content);
         return listItem;
       };
       // Legacy decision paragraphs only: require consecutive labels with the same number.
@@ -528,27 +620,31 @@
         if(shared)last.text=last.text.slice(0,shared.index+1);
         return {...section,body:"",items,note:shared?shared[1]:section.note};
       }
-      const renderSection = (raw) => {
-        const section = decisionSection(raw);
+      const renderSection = (section, plan) => {
         const wrapper = element("section", "section");
         wrapper.append(element("h2", "", text(section.heading, "Details")));
         if (section.body) wrapper.append(element("p", "body-copy", section.body));
         if (Array.isArray(section.items) && section.items.length) {
           const list = element("ol", "checklist");
-          if (section.items.every(item => item?.label)) list.classList.add("alternatives");
-          list.append(...section.items.map(renderItem));
+          if (section.items.every(item => item?.label || item?.answer)) list.classList.add("alternatives");
+          list.setAttribute("aria-label", text(section.heading, "Options"));
+          list.append(...section.items.map(item => renderItem(item, plan?.picks.get(item))));
           wrapper.append(list);
         }
         if (section.note) wrapper.append(element("p", "shared-note", section.note));
         return wrapper;
       };
-      const renderResponseExample = (value) => {
+      const prefixedReply = (value) => {
         const ticketId = text(askPageData.ticket?.id);
-        const reply = text(value);
+        let reply = text(value);
+        if (runCode && reply.startsWith(runCode + " ")) reply = reply.slice(runCode.length).trim();
         const ticketReply = ticketId && reply !== ticketId && !reply.startsWith(`${ticketId}:`)
           ? `${ticketId}: ${reply}`
           : reply;
-        const prefixed = [runCode, ticketReply].filter(Boolean).join(" ");
+        return [runCode, ticketReply].filter(Boolean).join(" ");
+      };
+      const renderResponseExample = (value) => {
+        const prefixed = prefixedReply(value);
         const example = element("div", "response-example");
         example.append(element("code", "", prefixed), copyButton(prefixed));
         return example;
@@ -594,15 +690,45 @@
         byId("resource-list").replaceChildren(...resources.map(renderResource));
         byId("resources-section").hidden = resources.length === 0;
 
-        const sections = Array.isArray(askPageData.ask?.sections) ? askPageData.ask.sections : [];
-        byId("ask-sections").replaceChildren(...sections.map(renderSection));
-
+        const sections = Array.isArray(askPageData.ask?.sections) ? askPageData.ask.sections.map(decisionSection) : [];
         const expectedReply = askPageData.ask?.expectedReply ?? {};
         byId("reply-heading").textContent = text(expectedReply.heading, "Your reply");
         byId("reply-body").textContent = text(expectedReply.body, "Reply with the requested result or evidence.");
-        const responseExamples = Array.isArray(expectedReply.examples)
+        const examples = Array.isArray(expectedReply.examples)
           ? expectedReply.examples.map((value) => text(value)).filter(Boolean)
           : [];
+        const plan = state === "presented" ? choicePlan(sections, askPageData.ticket?.type, examples) : null;
+        byId("ask-sections").replaceChildren(...sections.map(section => renderSection(section, plan)));
+        const responseExamples = examples.filter(v => !plan || (!plan.read(v).selected.size && !/^(?:accept|recs)\b/i.test(v)));
+        if (plan) {
+          const builder = element("div", "builder");
+          const progress = element("output");
+          progress.dataset.progress = "";
+          progress.setAttribute("aria-live", "polite");
+          builder.append(progress);
+          if (plan.defaults.size) {
+            const fill = element("button", "", "Fill remaining recommendations");
+            fill.dataset.fill = "";
+            builder.append(fill);
+          }
+          const field = element("textarea");
+          field.rows = 3;
+          field.placeholder = "Select options above or type a reply. Add notes on a new line.";
+          field.setAttribute("aria-label", "Your reply");
+          const copy = element("button", "", "Copy to chat");
+          copy.disabled = true;
+          field.addEventListener("input", () => {
+            copy.disabled = !field.value.trim();
+            copy.textContent = "Copy to chat";
+          });
+          copy.onclick = async () => {
+            try { await copyText(prefixedReply(field.value)); copy.textContent = "Copied"; }
+            catch { copy.textContent = "Copy failed"; }
+          };
+          builder.append(field, copy, element("span", "", "Paste into the original chat. Nothing is sent automatically."));
+          byId("expected-reply").insertBefore(builder, byId("reply-examples"));
+          bindChoices(document, field, plan);
+        }
         byId("reply-examples").replaceChildren(...responseExamples.map(renderResponseExample));
         byId("reply-examples").hidden = responseExamples.length === 0;
         byId("expected-reply").hidden = state !== "presented";
@@ -667,6 +793,7 @@
           replyWarning.hidden = true;
           return;
         }
+        for (const button of document.querySelectorAll("[data-pick]")) button.disabled = mode === "gone";
         if (mode === "gone") {
           unsettledBox.hidden = true;
           replyWarning.hidden = true;

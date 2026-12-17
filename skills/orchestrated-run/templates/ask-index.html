@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="ledger-version" content="16">
+  <meta name="ledger-version" content="17">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Action ledger</title>
 <style>
@@ -165,6 +165,12 @@ h1{font-size:clamp(25px,4.25cqi,33px);line-height:1.2;letter-spacing:-.04em;font
 .option[aria-pressed=true],.option[aria-pressed=true]:hover{border-color:var(--blue);background:var(--wash)}
 .radio{border:1.5px solid var(--stroke);border-radius:50%;width:17px;height:17px;flex:none;margin-top:2px;display:grid;place-items:center}
 .option[aria-pressed=true] .radio{border:5px solid var(--button)}
+.option[data-pick]{padding:12px 14px;font-size:14px;color:var(--text)}
+.option[data-pick] .why{font-size:13px;color:var(--muted)}
+.choiceBar{position:sticky;bottom:0;z-index:1;background:var(--paper);border-top:1px solid var(--line);padding:10px 0;margin-top:18px;gap:8px}
+.choiceBar output{font-size:13px;font-weight:600;color:var(--blue);margin-right:auto;overflow-wrap:anywhere}
+.choiceBar button{font-size:12px}
+.reply{scroll-margin-top:100px}
 .option b{font-size:15px;letter-spacing:-.01em}
 .option .why{display:block;color:var(--text);margin-top:4px;font-size:14px}
 .rec{color:var(--blue);font-weight:580;font-size:11.5px;display:inline-flex;gap:3px;align-items:center}
@@ -205,6 +211,7 @@ dialog::backdrop{background:#0f142854}
   .sheet{max-width:1230px}
   .body{grid-template-columns:1.2fr 1fr;gap:38px}
   .reply{border:0;background:var(--soft);padding:20px;border-radius:14px}
+  .reply:has(.editor){position:sticky;top:80px}
   .editorBar{background:var(--paper)}
 }
 @container reader (max-width:475px){
@@ -472,10 +479,82 @@ function decisionSection(section){
   if(shared)last.text=last.text.slice(0,shared.index+1);
   return {...section,body:"",items,note:shared?shared[1]:section.note};
 }
-function sections(data){
-  return list(data.sections).map(decisionSection).map(s=>`<section><h2>${esc(s.heading||"Details")}</h2>${s.body?`<p>${esc(s.body)}</p>`:""}
-    ${list(s.items).length?`<ol${list(s.items).every(i=>i.label)?' class="alternatives"':""}>${list(s.items).map(i=>{
-      const label=i.label?`<strong>${esc(i.label)}:</strong> `:"";
+// Shared with the self-contained ask page. A pick is one answer, never a whole reply.
+function choicePlan(sections,type,examples){
+  const groups=new Map(), picks=new Map(), defaults=new Map();
+  const sampleCodes=new Set(examples.flatMap(v=>String(v).toLowerCase().split(/\s+/)));
+  if(/^discuss\b/i.test(type))for(const s of sections){
+    if(!Array.isArray(s.items)||s.items.length<2)continue;
+    const legacy=s.questionId==null;
+    const id=legacy?String(s.heading).match(/^(\d+)[.)]\s/)?.[1]:String(s.questionId);
+    if(!/^\d+$/.test(id))continue;
+    const options=s.items.map(i=>{
+      const match=legacy&&String(i?.label).match(/^(\d+[a-z])(?:\s+(\(recommended\)))?$/i);
+      const code=legacy?match?.[1].toLowerCase():i?.answer;
+      return {code,recommended:legacy?Boolean(match?.[2]):i?.recommended===true};
+    });
+    if(options.some(({code},i)=>typeof code!=="string"||!/^\d+[a-z]$/.test(code)||code.slice(0,-1)!==id||s.items[i]?.reply)||
+       new Set(options.map(o=>o.code)).size!==options.length||options.filter(o=>o.recommended).length>1||
+       (legacy&&!options.some(o=>sampleCodes.has(o.code))))continue;
+    if(groups.has(id))return null;
+    groups.set(id,options);
+    options.forEach((o,i)=>{
+      picks.set(s.items[i],o);
+      if(o.recommended)defaults.set(id,o.code);
+    });
+  }
+  if(!groups.size)return null;
+  // Only an entire first line of valid codes belongs to the picker. Notes stay verbatim.
+  function read(value){
+    const [line,...notes]=value.split("\n"), selected=new Map();
+    for(const code of line.trim().toLowerCase().split(/\s+/)){
+      const id=code.slice(0,-1);
+      if(selected.has(id)||!groups.get(id)?.some(o=>o.code===code))return {selected:new Map(),notes:value};
+      selected.set(id,code);
+    }
+    return {selected,notes:notes.join("\n")};
+  }
+  function change(value,code){
+    const {selected,notes}=read(value);
+    if(code==="fill"){
+      for(const [id,answer] of defaults)if(!selected.has(id))selected.set(id,answer);
+    }else{
+      const id=code.slice(0,-1);
+      if(!groups.get(id)?.some(o=>o.code===code))return value;
+      if(selected.get(id)===code)selected.delete(id);
+      else selected.set(id,code);
+    }
+    const first=[...groups.keys()].map(id=>selected.get(id)).filter(Boolean).join(" ");
+    return [first,notes].filter(Boolean).join("\n");
+  }
+  return {picks,groups,defaults,read,change};
+}
+function bindChoices(root,field,plan){
+  const buttons=root.querySelectorAll("[data-pick]");
+  const output=root.querySelector("[data-progress]");
+  const fill=root.querySelector("[data-fill]");
+  function sync(){
+    const {selected}=plan.read(field.value);
+    for(const b of buttons)b.setAttribute("aria-pressed",String(selected.get(b.dataset.pick.slice(0,-1))===b.dataset.pick));
+    output.textContent=`${selected.size} of ${plan.groups.size} selected`+(selected.size?` · ${[...selected.values()].join(" ")}`:"");
+    if(fill)fill.disabled=[...plan.defaults.keys()].every(id=>selected.has(id));
+  }
+  function choose(code){
+    field.value=plan.change(field.value,code);
+    field.dispatchEvent(new Event("input",{bubbles:true}));
+  }
+  for(const b of buttons)b.onclick=()=>choose(b.dataset.pick);
+  if(fill)fill.onclick=()=>choose("fill");
+  field.addEventListener("input",sync);
+  sync();
+}
+// End shared picker.
+function sections(data,rows,plan){
+  return rows.map(s=>`<section><h2>${esc(s.heading||"Details")}</h2>${s.body?`<p>${esc(s.body)}</p>`:""}
+    ${list(s.items).length?`<ol${list(s.items).every(i=>i.label||plan?.picks.has(i))?' class="alternatives"':""} aria-label="${esc(s.heading||"Options")}">${list(s.items).map(i=>{
+      const pick=plan?.picks.get(i);
+      if(pick)return `<li><button type="button" class="option" data-pick="${pick.code}" aria-pressed="false"><span class="radio" aria-hidden="true"></span><span><strong>${pick.code}${pick.recommended?" (recommended)":""}:</strong> ${esc(i.text||"")}${i.detail?`<span class="why">${esc(i.detail)}</span>`:""}${i.code?`<code>${esc(i.code)}</code>`:""}</span></button></li>`;
+      const label=i.label||i.answer?`<strong>${esc(i.label||i.answer)}:</strong> `:"";
       const choice=i.reply&&list(data.expectedReply?.examples).includes(i.reply);
       if(choice)return `<li><button class="option" data-example="${esc(i.reply)}"><span>${icon("choice")}</span>
         <span>${label}<b>${esc(i.text||i.reply)}</b><span class="why">${esc(i.detail||"")}</span>${i.code?`<code>${esc(i.code)}</code>`:""}</span></button></li>`;
@@ -490,15 +569,16 @@ function replyText(a,value){
   for(const part of [a.run.code,a.id+":"])if(part&&body.startsWith(part+" "))body=body.slice(part.length).trim();
   return `${prefix(a)} ${body}`;
 }
-function replyPanel(a,data){
-  const reply=data.expectedReply||{},examples=list(reply.examples).map(v=>text(v)).filter(Boolean);
+function replyPanel(a,data,plan){
+  const reply=data.expectedReply||{},examples=list(reply.examples).map(v=>text(v)).filter(v=>v&&(!plan||!plan.read(v).selected.size&&!/^(?:accept|recs)\b/i.test(v)));
   const draft=drafts.get(uid(a))||"";
   const warning=checksOf(a).length?`<div class="caution">${/and agent/i.test(a.type)?"This ask may change.":"A reply now is provisional until the checks finish."}</div>`:"";
   return `<section class="reply"><h2><label for="reply">${esc(reply.heading||"Your reply")}</label></h2>
     <p>${esc(reply.body||"Reply in the original run chat.")}</p>${warning}
+    ${plan?'<p class="help">Pick one option per question. Click again to clear it. Add notes below the first line of codes.</p>':""}
     <div class="examples">${examples.map(v=>`<button class="outline" data-example="${esc(v)}">${esc(v)}</button>`).join("")}</div>
     <div class="editor"><code class="prefix">${esc(prefix(a))}</code>
-      <textarea id="reply" rows="3" placeholder="Choose an example or write your reply.">${esc(draft)}</textarea>
+      <textarea id="reply" rows="3" placeholder="${plan?"Select options above or write a reply. Add notes on a new line.":"Choose an example or write your reply."}">${esc(draft)}</textarea>
       <div class="between editorBar"><button class="primary" id="copy" data-action="copy" ${!online||!draft.trim()?"disabled":""}>${icon("copy")}Copy to chat</button></div></div>
     <p class="help">Paste into the original Cursor thread. Nothing is sent automatically.</p></section>`;
 }
@@ -520,6 +600,11 @@ function renderReader(){
     return;
   }
   const data=a.detail?.ask,resources=list(data?.resources),checks=checksOf(a);
+  const rows=list(data?.sections).map(decisionSection);
+  const plan=choicePlan(rows,a.type,list(data?.expectedReply?.examples));
+  const bar=plan?`<div class="choiceBar row wrap"><output data-progress aria-live="polite"></output>
+    ${plan.defaults.size?'<button class="outline" data-fill>Fill remaining recommendations</button>':""}
+    <button class="link" data-action="review">Review reply ${icon("down")}</button></div>`:"";
   const covered=list(a.detail?.covered).map(c=>ticket({key:a.key,id:c.id})).join(" · ");
   $("reader").innerHTML=`<div class="readerHead between wrap"><div class="row wrap"><button class="link" id="back" data-action="back">${icon("prev")}Inbox</button>
       ${ticket(a)}<small> · ${esc(stamp(a.presentedAt))}</small>${a.hasPage?link(askPath(a),"Open ask"):""}</div><div id="pager" class="row"></div></div>
@@ -531,10 +616,11 @@ function renderReader(){
     ${checks.length?`<div class="notice"><b>This ask may change</b><p>A check could withdraw this ask.</p>
       ${checks.map(c=>`<p>${ticket({key:a.key,id:c.id})} · ${esc(c.title||"")} · ${esc(c.status||"Status unavailable")}</p>`).join("")}</div>`:""}
     ${resources.length?`<section class="resources"><h2 class="label">Open for review</h2>${resources.map(r=>resource(a,r)).join("")}</section>`:""}
-    ${data?`<div class="body"><div>${sections(data)}</div>${replyPanel(a,data)}</div>`:
+    ${data?`<div class="body"><div>${sections(data,rows,plan)}${bar}</div>${replyPanel(a,data,plan)}</div>`:
       '<p class="notice">Open the original ask or ticket for the full instructions. Reply in the existing chat.</p>'}</div>`;
   if($("reply")){
     $("reply").dataset.uid=state.active;
+    if(plan)bindChoices($("reader"),$("reply"),plan);
     if(cursor){
       $("reply").focus({preventScroll:true});
       $("reply").setSelectionRange(cursor[0],cursor[1]);
@@ -719,12 +805,13 @@ document.addEventListener("click",e=>{
   if(d.example){
     const field=$("reply");
     const samples=list(active()?.detail?.ask?.expectedReply?.examples);
-    if(!field.value.trim()||samples.includes(field.value.trim()))field.value=d.example;
+    if(!field.value.trim()||(!$("reader").querySelector("[data-pick]")&&samples.includes(field.value.trim())))field.value=d.example;
     else if(field.selectionStart!==field.selectionEnd)field.setRangeText(d.example,field.selectionStart,field.selectionEnd,"end");
     else field.value=field.value.trimEnd()+"\n"+d.example;
-    field.focus();draftChanged();return;
+    field.focus();field.dispatchEvent(new Event("input",{bubbles:true}));return;
   }
   switch(d.action){
+    case "review":$("reply").focus();$("reply").scrollIntoView({block:"center"});break;
     case "reveal":openRun(state.scope,true);break;
     case "back":state.mobile="list";layout();break;
     case "focus":state.focus=!state.focus;layout();break;

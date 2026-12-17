@@ -140,26 +140,41 @@ renderer displays and copies each as `<run-code> <ask-ticket-id>: <reply>`.
 
 Give each decision its own `ask.sections` entry. Put the question in
 `heading`, context in `body` and **one object per option** in `items`.
-Use `label` for the reply label and recommendation, `text` for the choice
-and `detail` for its consequences. Put a shared consequence in `note`
-after the list. Never pack options into `body`, a single item, or a string
-with line breaks. For example:
+For a numbered Discuss question with mutually exclusive answers, encode it
+even when no example reply uses that combination:
+
+- `questionId` is the question number as a string, unique within the ask.
+- `answer` is the exact reply code for this option, the same number plus one
+  lowercase letter. Use the same codes in the ticket and chat. Do not reuse
+  `code` (a command) or `reply` (a whole reply) for an answer.
+- `recommended: true` marks at most one option per question. Omit it when no
+  recommendation was made. Never preselect or infer consent.
+- Use `text` for the choice, `detail` for its consequences and `note` for
+  shared effects after the list. Never pack options into `body`, a single
+  item, or a string with line breaks. For example:
 
 ```json
 {
+  "questionId": "5",
   "heading": "5. What happens when the price changes?",
   "items": [
-    {"label": "5a (recommended)", "text": "Keep the draft.", "detail": "The old price is not guaranteed."},
-    {"label": "5b", "text": "Let the applicant update an unpaid draft.", "detail": "Recheck the charges."}
+    {"answer": "5a", "recommended": true, "text": "Keep the draft.", "detail": "The old price is not guaranteed."},
+    {"answer": "5b", "text": "Let the applicant update an unpaid draft.", "detail": "Recheck the charges."}
   ],
   "note": "Neither option creates another application."
 }
 ```
 
-For a finite choice, include one complete reply example per option. When one
-item answers the whole decision, set that item's `reply` to the exact example
-so the user can select it in the inbox. Do not turn partial decisions or
-acceptance into choices. On resources, use `kind` when known (`mock`,
+The inbox and ask page combine selections in question order, e.g. `5b 6a 7b`.
+Only selected answers go into the draft. Users can fill the remaining
+recommendations explicitly, edit the codes and add notes. A missing answer
+stays open. Do not enumerate combinations in `expectedReply.examples`.
+Keep useful commands such as `detail 5` and explain any shortcuts in
+`expectedReply.body`. For an unnumbered choice, use `label` for display and
+`reply` only for an exact example that answers the whole ask. Never encode
+acceptance, evidence, inspection steps or open text as selectable options.
+
+On resources, use `kind` when known (`mock`,
 `prototype`, `plan`, `spec`, `ticket` or `link`), with the label, URL, detail
 and availability state. Prefer ledger URLs for run-local resources. Pages from
 before run codes show the code next to the name when served by the ledger;
@@ -224,9 +239,9 @@ description.
 
 In the ticket and chat, put each alternative in its own list item or form
 choice, even for a short decision in a grouped round. Before presenting,
-check that every option label has its own item on the page and that shared
-effects sit outside the last option. A combined reply such as `5a 6b 7a`
-is still one example, not a list of alternatives.
+check that every option has its own item on the page, each numbered choice
+has the same answer code as in chat, and shared effects sit outside the last
+option. A combined reply such as `5a 6b 7a` is one example, not an option.
 
 When the ask needs judgement, state exactly what to inspect or compare and
 which observable results distinguish the possible replies. Explain every
@@ -510,7 +525,8 @@ below; each list is the extra payload that type carries, not a substitute:
   accepting all or naming IDs needing changes.
 - Grouped decisions: number each decision, give each its own options,
   observable behaviour, knock-on effects, and recommendation, then request one
-  reply answering each by number. Do not list checks a subagent can run for the
+  reply answering each by number. Encode each single-choice question with
+  `questionId` and `items[].answer` on the ask page. Do not list checks a subagent can run for the
   user to perform; a product workflow the user runs to judge behaviour is the
   inspection method only when the deterministic-check gate requires human
   judgement, not a substitute for a scenario-tester check.
